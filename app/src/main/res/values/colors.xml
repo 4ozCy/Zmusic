@@ -1,5 +1,0 @@
-<resources>
-    <color name="ic_launcher_background">#FF070709</color>
-    <!-- Matches the Compose obsidian base so launch does not flash. The app is dark-only. -->
-    <color name="zmusic_window_bg">#FF070709</color>
-</resources>
