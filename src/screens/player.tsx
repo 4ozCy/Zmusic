@@ -17,7 +17,7 @@ import { UpNext } from '@/components/up-next';
 import { useSleepLabel } from '@/hooks/use-sleep-label';
 import { useMotion } from '@/motion';
 import { overhang, radius, space } from '@/theme';
-import { widestWord } from '@/utils/format';
+import { posterSize } from '@/utils/format';
 import { signature } from '@/utils/library';
 
 export function Player() {
@@ -144,11 +144,8 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
 
 /** The title is the artwork: as large as its longest word, its length and the space for it allow. */
 function Title({ title, width, height }: { title: string; width: number; height: number }) {
-  const base = title.length <= 12 ? 168 : title.length <= 24 ? 112 : title.length <= 48 ? 84 : 56;
-  // Sized for a common phone, and smaller on a smaller one so the artist stays in view.
-  const byLength = base * Math.min(1, width / 350, height / 450);
-  // 1.06: the width is an estimate, and a word that runs over would break in two.
-  const size = Math.floor(Math.max(28, Math.min(byLength, width / (widestWord(title) * 1.06))));
+  // A third of the room goes to the artist, the album and the next song, and never less than they need.
+  const size = posterSize(title, width, Math.min(height * 0.66, height - 100));
   return (
     <Text
       variant="poster"

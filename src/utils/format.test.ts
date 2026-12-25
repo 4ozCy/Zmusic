@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clock, decibels, duration, songs, widestWord } from './format.ts';
+import { clock, decibels, duration, posterSize, songs } from './format.ts';
 
 test('clock', () => {
   assert.equal(clock(0), '0:00');
@@ -24,8 +24,13 @@ test('songs and decibels', () => {
   assert.equal(decibels(-3), '−3 dB');
 });
 
-test('the widest word, checked against the font: Seventeen is 4.08 and Amber 2.53', () => {
-  assert.ok(Math.abs(widestWord('Seventeen Bridges') - 4.08) < 0.25);
-  assert.ok(Math.abs(widestWord('Amber') - 2.53) < 0.15);
-  assert.equal(widestWord('夜に'), 2);
+test('posterSize', () => {
+  assert.equal(posterSize('Zinc', 371, 340), 168);
+  // Two lines of 134 fit where three of 168 would push the artist off the screen.
+  const kites = posterSize('99 Red Kites', 371, 340);
+  assert.ok(kites >= 120 && kites * 2 <= 340);
+  // No word may be wider than the box.
+  assert.ok(posterSize('Counterclockwise', 371, 340) * 6.5 <= 371);
+  assert.ok(posterSize('Yesterday’s Weather (Live at the Old Mill)', 371, 340) >= 60);
+  assert.equal(posterSize('a'.repeat(200), 371, 340), 28);
 });

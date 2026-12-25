@@ -26,11 +26,34 @@ export function decibels(db: number): string {
   return `${signed(db)} dB`;
 }
 
-/** How wide the longest word of a title is in the poster typeface, as a multiple of the font size. */
-export function widestWord(title: string): number {
-  const width = (char: string) =>
-    /[mw]/i.test(char) ? 0.7 : /[iljtfrI1.,:'’!()-]/.test(char) ? 0.28 : char > '\u052f' ? 1 : 0.48;
-  return Math.max(...title.split(/\s+/).map((word) => [...word].reduce((sum, char) => sum + width(char), 0)));
+/** How wide a word is in the poster typeface, as a multiple of the font size. */
+function wordWidth(word: string): number {
+  let width = 0;
+  for (const char of word) {
+    width += /[mw]/i.test(char) ? 0.7 : /[iljtfrI1.,:'’!()-]/.test(char) ? 0.28 : char > '\u052f' ? 1 : 0.48;
+  }
+  return width;
+}
+
+/** The largest font size at which a title fits a box without breaking a word. Short titles may grow larger. */
+export function posterSize(title: string, width: number, height: number): number {
+  const words = title.split(/\s+/).map(wordWidth);
+  for (let size = title.length <= 12 ? 168 : 112; size > 28; size -= 2) {
+    // 1.06: the widths are estimates, and a word that runs over would break in two.
+    const line = width / (size * 1.06);
+    let lines = 1;
+    let used = 0;
+    for (const word of words) {
+      if (used > 0 && used + 0.2 + word > line) {
+        lines++;
+        used = word;
+      } else {
+        used += (used > 0 ? 0.2 : 0) + word;
+      }
+    }
+    if (Math.max(...words) <= line && lines * size <= height) return size;
+  }
+  return 28;
 }
 
 export function signed(db: number): string {
