@@ -14,16 +14,19 @@ export function Scrubber({ durationMs, isPlaying }: { durationMs: number; isPlay
 
   useEffect(() => {
     let mounted = true;
+    let timer: ReturnType<typeof setTimeout>;
+    // Each read waits for the last one, so they can't pile up on a slow phone.
     const read = async () => {
       const ms = await engine.getPosition();
-      if (mounted) setPosition(ms);
+      if (!mounted) return;
+      setPosition(ms);
+      // Paused, the position only moves by a seek from outside (a headset, the notification).
+      timer = setTimeout(read, isPlaying ? 500 : 1000);
     };
     read();
-    // Paused, the position only moves by a seek from outside (a headset, the notification).
-    const timer = setInterval(read, isPlaying ? 250 : 1000);
     return () => {
       mounted = false;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
   }, [isPlaying]);
 

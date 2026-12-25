@@ -22,12 +22,13 @@ const PER_COLUMN = 3;
 export function Home() {
   const { colors } = useTheme();
   const tracks = useEngine('tracks');
+  const today = useToday();
   return (
     <TabScreen>
       <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
         {!tracks ? (
           <>
-            <Heading title="Home" />
+            <Heading title={dailyMix([], today).name} />
             <ActivityIndicator color={colors.secondary} style={{ padding: space.xxxl }} />
           </>
         ) : tracks.length === 0 ? (
@@ -37,7 +38,7 @@ export function Home() {
           </>
         ) : (
           <>
-            <Mix tracks={tracks} />
+            <Mix tracks={tracks} today={today} />
             <Recent tracks={recentlyAdded(tracks, 15)} />
           </>
         )}
@@ -66,9 +67,9 @@ function Heading({ title, detail }: { title: string; detail?: string }) {
   );
 }
 
-function Mix({ tracks }: { tracks: Track[] }) {
+function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
   const [expanded, setExpanded] = useState(false);
-  const mix = dailyMix(tracks, useToday());
+  const mix = dailyMix(tracks, today);
   const ids = mix.tracks.map((track) => track.id);
   const length = mix.tracks.reduce((sum, track) => sum + track.durationMs, 0);
   const shown = expanded ? mix.tracks : mix.tracks.slice(0, PREVIEW);

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, TextInput, ToastAndroid } from 'react-native';
-import { engine } from 'zmusic-engine';
+import { engine, useEngine, type Track } from 'zmusic-engine';
 
 import { Button } from '@/components/button';
 import { Empty } from '@/components/empty';
@@ -11,16 +11,20 @@ import { fontFamily, radius, space, type, useTheme } from '@/theme';
 import { changeFile } from '@/utils/change-file';
 
 export function Rename({ id }: { id: string }) {
-  const { colors } = useTheme();
   const track = useTracksById().get(id);
-  const fileName = track?.fileName ?? track?.title ?? '';
+  const loaded = useEngine('tracks');
+  if (track) return <RenameForm track={track} />;
+  return loaded ? <Empty title="Song not found" body="That song is no longer in the library." /> : null;
+}
+
+function RenameForm({ track }: { track: Track }) {
+  const { colors } = useTheme();
+  const fileName = track.fileName ?? track.title;
   const dot = fileName.lastIndexOf('.');
   const current = dot > 0 ? fileName.slice(0, dot) : fileName;
   const [name, setName] = useState(current);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-
-  if (!track) return <Empty title="Song not found" body="That song is no longer in the library." />;
 
   const problem = engine.nameProblem(name, fileName);
   const canSave = !problem && name.trim() !== current;
@@ -29,7 +33,7 @@ export function Rename({ id }: { id: string }) {
     if (!canSave || saving) return;
     setSaving(true);
     setFailure(null);
-    const result = await changeFile(() => engine.rename(id, name));
+    const result = await changeFile(() => engine.rename(track.id, name));
     setSaving(false);
     if (result.status === 'failed') setFailure(result.message);
     if (result.status !== 'done') return;
