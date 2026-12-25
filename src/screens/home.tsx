@@ -4,17 +4,19 @@ import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-
 import Animated from 'react-native-reanimated';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
-import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
+import { Deck, Key, KeyRow } from '@/components/key';
 import { ListRow } from '@/components/list-row';
 import { NoMusic } from '@/components/no-music';
+import { Painted } from '@/components/painted';
 import { SongRow } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { useSeriousErrors } from '@/hooks/use-serious-errors';
 import { useToday } from '@/hooks/use-today';
 import { useMotion } from '@/motion';
-import { space, useTheme } from '@/theme';
+import { overhang, radius, space, type, useTheme } from '@/theme';
 import { duration, songs } from '@/utils/format';
 import { dailyMix, recentlyAdded } from '@/utils/library';
 
@@ -50,21 +52,37 @@ export function Home() {
 }
 
 function Heading({ title, detail }: { title: string; detail?: string }) {
+  const { colors } = useTheme();
   const hasErrors = useSeriousErrors();
   return (
-    <View style={{ flexDirection: 'row', paddingLeft: space.edge, paddingRight: space.xs, paddingTop: space.xl }}>
+    <View style={{ flexDirection: 'row', paddingLeft: space.edge, paddingRight: space.xs, paddingTop: space.lg }}>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text variant="display" accessibilityRole="header">
+        <Text variant="poster" accessibilityRole="header" style={overhang(type.poster.fontSize)}>
           {title}
         </Text>
-        {detail && <Text color="secondary">{detail}</Text>}
+        {detail && <Text variant="label">{detail}</Text>}
       </View>
-      <IconButton
-        icon="settings"
-        label={hasErrors ? 'Settings. The bug log has new errors.' : 'Settings'}
-        color={hasErrors ? 'danger' : 'secondary'}
-        onPress={() => router.push('/settings')}
-      />
+      <View>
+        <IconButton
+          icon="settings"
+          label={hasErrors ? 'Settings. The bug log has new errors.' : 'Settings'}
+          onPress={() => router.push('/settings')}
+        />
+        {hasErrors && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 5,
+              right: 5,
+              width: 9,
+              height: 9,
+              borderRadius: radius.full,
+              backgroundColor: colors.danger,
+            }}
+          />
+        )}
+      </View>
     </View>
   );
 }
@@ -80,22 +98,35 @@ function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
   );
   return (
     <View style={{ gap: space.lg }}>
-      <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingHorizontal: space.edge }}>
-        <Button title="Play mix" icon="play" onPress={() => engine.play(ids, 0, false)} />
-        <Button
-          title="Shuffle all"
-          icon="shuffle"
-          variant="secondary"
-          onPress={() =>
-            engine.play(
-              tracks.map((track) => track.id),
-              Math.floor(Math.random() * tracks.length),
-              true,
-            )
-          }
-        />
-      </View>
+      <Painted name={mix.name} style={{ marginHorizontal: space.sm, marginTop: space.sm, borderRadius: radius.lg }}>
+        <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
+        <View style={{ padding: space.sm, paddingTop: space.xl }}>
+          <Deck>
+            <KeyRow>
+              <Key label="Play mix" tone="solid" height={64} onPress={() => engine.play(ids, 0, false)}>
+                <Icon name="play" size={32} color="onAccent" />
+                <Text variant="key" color="onAccent">
+                  Play
+                </Text>
+              </Key>
+              <Key
+                label="Shuffle all"
+                height={64}
+                onPress={() =>
+                  engine.play(
+                    tracks.map((track) => track.id),
+                    Math.floor(Math.random() * tracks.length),
+                    true,
+                  )
+                }
+              >
+                <Icon name="shuffle" />
+                <Text variant="key">Shuffle all</Text>
+              </Key>
+            </KeyRow>
+          </Deck>
+        </View>
+      </Painted>
       <View>
         {mix.tracks.slice(0, PREVIEW).map(row)}
         {expanded && (
@@ -126,7 +157,7 @@ function Recent({ tracks }: { tracks: Track[] }) {
   const columns = Array.from({ length: Math.ceil(tracks.length / PER_COLUMN) }, (_, c) => c * PER_COLUMN);
   return (
     <Animated.View layout={reflow} style={{ paddingTop: space.xl, gap: space.xs }}>
-      <Text variant="heading" accessibilityRole="header" style={{ paddingHorizontal: space.edge }}>
+      <Text variant="title" accessibilityRole="header" style={{ paddingHorizontal: space.edge }}>
         Recently added
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={column} decelerationRate="fast">

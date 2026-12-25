@@ -3,9 +3,10 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useCurrentId, type Track } from 'zmusic-engine';
 
 import { IconButton } from '@/components/icon-button';
-import { PlayingBars } from '@/components/playing-bars';
+import { Sleeve } from '@/components/sleeve';
 import { Text } from '@/components/text';
 import { space, type, useTheme } from '@/theme';
+import { signature } from '@/utils/library';
 
 /** Fixed for a given text size, so long lists can jump to a song without measuring rows. */
 export function useSongRowHeight(): number {
@@ -38,17 +39,17 @@ export function SongLine({ title, artist, isCurrent, onPress, onLongPress, child
         height,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingLeft: space.edge,
+        gap: space.md,
+        paddingLeft: space.lg,
         paddingRight: space.xs,
+        backgroundColor: isCurrent ? colors.pressed : undefined,
       }}
     >
+      <Sleeve name={signature({ title, artist })} isCurrent={isCurrent} />
       <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          {isCurrent && <PlayingBars />}
-          <Text variant="label" color={isCurrent ? 'accent' : 'text'} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {title}
-          </Text>
-        </View>
+        <Text variant="label" numberOfLines={1}>
+          {title}
+        </Text>
         <Text variant="small" color="secondary" numberOfLines={1}>
           {artist}
         </Text>

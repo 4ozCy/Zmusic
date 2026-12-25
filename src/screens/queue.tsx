@@ -38,7 +38,7 @@ export function Queue() {
   const keys = rowKeys(ids);
   return (
     <View style={{ flex: 1 }}>
-      <Text color="secondary" style={{ paddingHorizontal: space.edge, paddingBottom: space.sm }}>
+      <Text color="secondary" style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>
         {player.shuffle ? `${songs(ids.length)}. Shuffle is on, so the order you hear differs.` : songs(ids.length)}
       </Text>
       <Animated.FlatList

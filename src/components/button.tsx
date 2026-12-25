@@ -32,7 +32,7 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, lo
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.sm,
-        borderRadius: radius.full,
+        borderRadius: radius.md,
         backgroundColor: primary ? colors.accent : colors.pressed,
       }}
     >

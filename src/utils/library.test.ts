@@ -3,7 +3,18 @@ import { test } from 'node:test';
 
 import type { Track } from 'zmusic-engine';
 
-import { dailyMix, groupByLetter, indexTracks, letterOf, recentlyAdded, rowKeys, searchTracks, topArtists } from './library.ts';
+import {
+  dailyMix,
+  groupByLetter,
+  indexTracks,
+  initial,
+  letterOf,
+  recentlyAdded,
+  rowKeys,
+  searchTracks,
+  signature,
+  topArtists,
+} from './library.ts';
 
 function track(id: number, title: string, artist = 'Artist', album = 'Album'): Track {
   return { id: String(id), title, artist, album, durationMs: 1000, dateAdded: id, fileName: `${title}.mp3` };
@@ -51,4 +62,17 @@ test('recent songs and top artists', () => {
 test('queue rows keep their key when the rows above them go, and repeats get their own', () => {
   assert.deepEqual(rowKeys(['a', 'b', 'a']), ['a-0', 'b-0', 'a-1']);
   assert.deepEqual(rowKeys(['b', 'c']), ['b-0', 'c-0']);
+});
+
+test('a song wears its artist, or itself when the artist is unknown', () => {
+  assert.equal(signature(track(1, 'Amber', 'Tomás Rey')), 'Tomás Rey');
+  assert.equal(signature(track(2, 'Recording 4', 'Unknown artist')), 'Recording 4');
+});
+
+test('the letter on a sleeve', () => {
+  assert.equal(initial('The Fennel Street Band'), 'F');
+  assert.equal(initial('theo'), 'T');
+  assert.equal(initial('The'), 'T');
+  assert.equal(initial('🎧 tape'), '🎧');
+  assert.equal(initial(' '), '');
 });

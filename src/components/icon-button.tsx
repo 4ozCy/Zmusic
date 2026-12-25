@@ -2,7 +2,7 @@ import type { AccessibilityState } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Press } from '@/components/press';
-import { touch, type ColorName } from '@/theme';
+import { radius, touch, useTheme, type ColorName } from '@/theme';
 
 type Props = {
   icon: IconName;
@@ -11,15 +11,25 @@ type Props = {
   size?: number;
   color?: ColorName;
   state?: AccessibilityState;
+  /** Marks a setting that is on. */
+  lit?: boolean;
 };
 
-export function IconButton({ icon, label, onPress, size = 24, color, state }: Props) {
+export function IconButton({ icon, label, onPress, size = 24, color, state, lit }: Props) {
+  const { colors } = useTheme();
   return (
     <Press
       label={label}
       onPress={onPress}
       state={state}
-      style={{ width: touch, height: touch, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: touch,
+        height: touch,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: radius.md,
+        backgroundColor: lit ? colors.line : 'transparent',
+      }}
     >
       <Icon name={icon} size={size} color={color} />
     </Press>

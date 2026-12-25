@@ -14,14 +14,14 @@ export function PlayingBars() {
   const isPlaying = useEngine('player')?.isPlaying ?? false;
   const reducedMotion = useReducedMotion();
   return (
-    <View aria-hidden style={{ height: 14, flexDirection: 'row', gap: 2 }}>
+    <View aria-hidden style={{ height: 24, flexDirection: 'row', gap: 3 }}>
       {[0.55, 1, 0.7, 0.4].map((level) => (
         <Animated.View
           key={level}
           style={{
-            width: 3,
-            height: 14,
-            borderRadius: 1.5,
+            width: 5,
+            height: 24,
+            borderRadius: 2.5,
             backgroundColor: colors.accent,
             transformOrigin: 'bottom',
             transform: [{ scaleY: isPlaying ? level : 0.25 }],

@@ -7,7 +7,7 @@ import { space } from '@/theme';
 export function Empty({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
     <View style={{ paddingHorizontal: space.edge, paddingVertical: space.xxl, gap: space.md, alignItems: 'flex-start' }}>
-      <Text variant="heading">{title}</Text>
+      <Text variant="title">{title}</Text>
       <Text color="secondary">{body}</Text>
       {children && <View style={{ paddingTop: space.sm }}>{children}</View>}
     </View>

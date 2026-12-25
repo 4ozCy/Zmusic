@@ -6,18 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Player as PlayerState } from 'zmusic-engine';
 
 import { Empty } from '@/components/empty';
+import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
+import { Deck, Key, KeyRow } from '@/components/key';
+import { Painted } from '@/components/painted';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
-import { Press } from '@/components/press';
 import { Scrubber } from '@/components/scrubber';
 import { Text } from '@/components/text';
 import { UpNext } from '@/components/up-next';
 import { useSleepLabel } from '@/hooks/use-sleep-label';
 import { useMotion } from '@/motion';
-import { space, useTheme } from '@/theme';
+import { overhang, radius, space } from '@/theme';
+import { widestWord } from '@/utils/format';
+import { signature } from '@/utils/library';
 
 export function Player() {
-  const { colors } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const player = useEngine('player');
@@ -33,11 +36,13 @@ export function Player() {
   }
 
   const column = (landscape ? width / 2 : width) - 2 * space.edge;
+  // What the bars above and below, and in portrait the deck, leave for the song.
+  const room = height - (landscape ? 130 : 330);
   return (
-    <View
+    <Painted
+      name={signature(player)}
       style={{
         flex: 1,
-        backgroundColor: colors.background,
         paddingTop: insets.top,
         paddingBottom: insets.bottom,
         paddingLeft: insets.left,
@@ -48,7 +53,7 @@ export function Player() {
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
         <View style={{ flex: 1 }}>
           <LayoutAnimationConfig skipEntering>
-            <Song player={player} width={column / fontScale} />
+            <Song player={player} width={column / fontScale} height={room / fontScale} />
           </LayoutAnimationConfig>
           <UpNext player={player} />
         </View>
@@ -56,21 +61,20 @@ export function Player() {
           style={{
             flex: landscape ? 1 : undefined,
             justifyContent: 'flex-end',
-            gap: space.lg,
+            paddingHorizontal: space.md,
             paddingTop: space.sm,
-            paddingBottom: space.xl,
+            paddingBottom: space.md,
           }}
         >
-          <Scrubber id={player.id} durationMs={player.durationMs} isPlaying={player.isPlaying} />
           <Transport player={player} />
         </View>
       </View>
-    </View>
+    </Painted>
   );
 }
 
 /** The next song rises from the list below. Going back, the earlier one drops in from above. */
-function Song({ player, width }: { player: PlayerState; width: number }) {
+function Song({ player, width, height }: { player: PlayerState; width: number; height: number }) {
   const { dropIn, leave, riseIn } = useMotion();
   const [seen, setSeen] = useState({ player, forward: true });
   if (seen.player !== player) {
@@ -82,7 +86,7 @@ function Song({ player, width }: { player: PlayerState; width: number }) {
   return (
     <ScrollView
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: space.edge, paddingVertical: space.lg }}
+      contentContainerStyle={{ paddingHorizontal: space.edge, paddingVertical: space.md }}
     >
       <Animated.View
         key={player.id}
@@ -90,7 +94,7 @@ function Song({ player, width }: { player: PlayerState; width: number }) {
         exiting={leave}
         style={{ gap: space.md }}
       >
-        <Title title={player.title} width={width} />
+        <Title title={player.title} width={width} height={height} />
         <Text variant="heading" color="secondary" selectable>
           {player.artist}
         </Text>
@@ -107,24 +111,24 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
   const equalizerOn = useEngine('equalizer')?.enabled ?? false;
   const id = player?.id;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, paddingVertical: space.xs }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs }}>
       <IconButton icon="chevronDown" label="Close player" size={32} onPress={() => router.back()} />
       <View style={{ flex: 1 }} />
       {sleep && (
-        <Text variant="small" color="accent" accessible={false}>
+        <Text variant="label" accessible={false} style={{ paddingRight: space.sm }}>
           {sleep}
         </Text>
       )}
       <IconButton
         icon="sleep"
         label={sleep ? `Sleep timer, ${sleep}` : 'Sleep timer, off'}
-        color={sleep ? 'accent' : 'text'}
+        lit={sleep !== null}
         onPress={() => router.push('/sleep')}
       />
       <IconButton
         icon="equalizer"
         label={equalizerOn ? 'Equalizer, on' : 'Equalizer, off'}
-        color={equalizerOn ? 'accent' : 'text'}
+        lit={equalizerOn}
         onPress={() => router.push('/equalizer')}
       />
       {id && (
@@ -138,20 +142,19 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
   );
 }
 
-/** The title is the artwork: as large as its longest word and its length allow. */
-function Title({ title, width }: { title: string; width: number }) {
-  const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
-  // Sized for a common phone, and smaller on a narrower one so the artist stays in view.
-  const base = title.length <= 12 ? 84 : title.length <= 24 ? 64 : title.length <= 48 ? 52 : 40;
-  const byLength = base * Math.min(1, width / 370);
-  // 0.62: an average letter's width in this weight, as a share of the font size.
-  const size = Math.max(28, Math.min(byLength, Math.floor(width / (longest * 0.62))));
+/** The title is the artwork: as large as its longest word, its length and the space for it allow. */
+function Title({ title, width, height }: { title: string; width: number; height: number }) {
+  const base = title.length <= 12 ? 168 : title.length <= 24 ? 112 : title.length <= 48 ? 84 : 56;
+  // Sized for a common phone, and smaller on a smaller one so the artist stays in view.
+  const byLength = base * Math.min(1, width / 350, height / 450);
+  // 1.06: the width is an estimate, and a word that runs over would break in two.
+  const size = Math.floor(Math.max(28, Math.min(byLength, width / (widestWord(title) * 1.06))));
   return (
     <Text
       variant="poster"
       selectable
       accessibilityRole="header"
-      style={{ fontSize: size, lineHeight: Math.round(size * 1.06), letterSpacing: -size / 32 }}
+      style={{ fontSize: size, lineHeight: size, letterSpacing: -size / 100, ...overhang(size) }}
     >
       {title}
     </Text>
@@ -159,40 +162,46 @@ function Title({ title, width }: { title: string; width: number }) {
 }
 
 function Transport({ player }: { player: PlayerState }) {
-  const { colors } = useTheme();
-  const { isPlaying, shuffle, repeatMode } = player;
+  const { id, durationMs, isPlaying, shuffle, repeatMode } = player;
+  if (!id) return null;
+  const repeat = { off: 'Repeat off', one: 'Repeat one', all: 'Repeat all' }[repeatMode];
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md }}>
-      <IconButton
-        icon="shuffle"
-        label="Shuffle"
-        state={{ selected: shuffle }}
-        color={shuffle ? 'accent' : 'secondary'}
-        onPress={() => engine.toggleShuffle()}
-      />
-      <IconButton icon="previous" label="Previous song" size={40} onPress={() => engine.previous()} />
-      <Press
-        label={isPlaying ? 'Pause' : 'Play'}
-        onPress={() => engine.togglePlay()}
-        style={{
-          width: 80,
-          height: 80,
-          alignItems: 'center',
-          justifyContent: 'center',
-          // Round at rest, squarer while the music plays.
-          borderRadius: isPlaying ? 26 : 40,
-          backgroundColor: colors.accent,
-        }}
-      >
-        <PlayPauseIcon isPlaying={isPlaying} size={44} color="onAccent" />
-      </Press>
-      <IconButton icon="next" label="Next song" size={40} onPress={() => engine.next()} />
-      <IconButton
-        icon={repeatMode === 'one' ? 'repeatOne' : 'repeat'}
-        label={{ off: 'Repeat, off', one: 'Repeat this song', all: 'Repeat the queue' }[repeatMode]}
-        color={repeatMode === 'off' ? 'secondary' : 'accent'}
-        onPress={() => engine.cycleRepeat()}
-      />
-    </View>
+    <Deck>
+      <Scrubber id={id} durationMs={durationMs} isPlaying={isPlaying} />
+      <KeyRow>
+        <Key label="Previous song" height={84} onPress={() => engine.previous()}>
+          <Icon name="previous" size={44} />
+        </Key>
+        <Key
+          label={isPlaying ? 'Pause' : 'Play'}
+          tone="solid"
+          flex={1.7}
+          height={84}
+          // Round at rest, square like the others while the music plays.
+          cornerRadius={isPlaying ? radius.sm : 42}
+          onPress={() => engine.togglePlay()}
+        >
+          <PlayPauseIcon isPlaying={isPlaying} size={60} color="onAccent" />
+        </Key>
+        <Key label="Next song" height={84} onPress={() => engine.next()}>
+          <Icon name="next" size={44} />
+        </Key>
+      </KeyRow>
+      <KeyRow>
+        <Key
+          label="Shuffle"
+          state={{ selected: shuffle }}
+          tone={shuffle ? 'lit' : 'plain'}
+          onPress={() => engine.toggleShuffle()}
+        >
+          <Icon name="shuffle" size={22} />
+          <Text variant="label">{shuffle ? 'Shuffle on' : 'Shuffle off'}</Text>
+        </Key>
+        <Key label={repeat} tone={repeatMode === 'off' ? 'plain' : 'lit'} onPress={() => engine.cycleRepeat()}>
+          <Icon name={repeatMode === 'one' ? 'repeatOne' : 'repeat'} size={22} />
+          <Text variant="label">{repeat}</Text>
+        </Key>
+      </KeyRow>
+    </Deck>
   );
 }

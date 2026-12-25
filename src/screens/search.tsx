@@ -2,11 +2,13 @@ import { useDeferredValue, useRef, useState, type ComponentRef } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { engine, useEngine } from 'zmusic-engine';
 
-import { Chip } from '@/components/chip';
 import { Empty } from '@/components/empty';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
+import { Deck } from '@/components/key';
 import { NoMusic } from '@/components/no-music';
+import { Painted } from '@/components/painted';
+import { Press } from '@/components/press';
 import { SongRow, useSongRowHeight } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
@@ -34,7 +36,7 @@ export function Search() {
           marginHorizontal: space.lg,
           marginVertical: space.lg,
           paddingLeft: space.lg,
-          borderRadius: radius.full,
+          borderRadius: radius.md,
           backgroundColor: colors.pressed,
         }}
       >
@@ -68,15 +70,24 @@ export function Search() {
       {tracks.length === 0 ? (
         <NoMusic />
       ) : searched === '' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.edge, gap: space.lg }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
           <Text variant="heading" accessibilityRole="header">
             Artists with the most songs
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <Deck>
             {topArtists(tracks, 12).map((artist) => (
-              <Chip key={artist} title={artist} onPress={() => setQuery(artist)} />
+              <Press key={artist} label={artist} onPress={() => setQuery(artist)}>
+                <Painted
+                  name={artist}
+                  style={{ paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.sm }}
+                >
+                  <Text variant="title" numberOfLines={1}>
+                    {artist}
+                  </Text>
+                </Painted>
+              </Press>
             ))}
-          </View>
+          </Deck>
         </ScrollView>
       ) : (
         <FlatList

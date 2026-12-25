@@ -1,5 +1,7 @@
 import type { Track } from 'zmusic-engine';
 
+/** What the engine calls an artist the file doesn't name. */
+const UNKNOWN_ARTIST = 'Unknown artist';
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**
@@ -14,7 +16,7 @@ export function dailyMix(tracks: Track[], date: Date): { name: string; tracks: T
 }
 
 /** FNV-1a with a final mix, so ids that differ in the last digit don't land next to each other. */
-function hash(text: string): number {
+export function hash(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
@@ -23,6 +25,16 @@ function hash(text: string): number {
 
 export function recentlyAdded(tracks: Track[], count: number): Track[] {
   return [...tracks].sort((a, b) => b.dateAdded - a.dateAdded).slice(0, count);
+}
+
+/** Whose colors a song wears: its artist's, or its own when the file doesn't name one. */
+export function signature({ title, artist }: { title: string; artist: string }): string {
+  return artist === UNKNOWN_ARTIST ? title : artist;
+}
+
+/** The letter on a sleeve. "The Fennel Street Band" gets an F. */
+export function initial(name: string): string {
+  return ([...name.trim().replace(/^the\s+/i, '')][0] ?? '').toUpperCase();
 }
 
 /** The heading a title sits under: its first letter without accents, or # for the rest. */
@@ -94,7 +106,7 @@ export function searchTracks(index: SearchIndex, query: string): Track[] {
 export function topArtists(tracks: Track[], count: number): string[] {
   const counts = new Map<string, number>();
   for (const { artist } of tracks) {
-    if (artist !== 'Unknown artist') counts.set(artist, (counts.get(artist) ?? 0) + 1);
+    if (artist !== UNKNOWN_ARTIST) counts.set(artist, (counts.get(artist) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1]).slice(0, count).map(([artist]) => artist);
 }

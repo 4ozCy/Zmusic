@@ -10,12 +10,14 @@ type Props = {
   state?: AccessibilityState;
   disabled?: boolean;
   hitSlop?: number;
+  /** Takes the full height of its parent, as keys in a row do. */
+  fill?: boolean;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 };
 
 /** A button that gives a little under the finger. List rows ripple instead. */
-export function Press({ label, onPress, state, disabled, hitSlop, style, children }: Props) {
+export function Press({ label, onPress, state, disabled, hitSlop, fill, style, children }: Props) {
   const [pressed, setPressed] = useState(false);
   const reducedMotion = useReducedMotion();
   return (
@@ -25,18 +27,20 @@ export function Press({ label, onPress, state, disabled, hitSlop, style, childre
       accessibilityState={{ ...state, disabled }}
       disabled={disabled}
       hitSlop={hitSlop}
+      style={fill && { flexGrow: 1 }}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
     >
       <Animated.View
         style={[
+          fill && { flexGrow: 1 },
           style,
           {
             opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
             transform: [{ scale: pressed && !reducedMotion ? 0.97 : 1 }],
-            transitionProperty: ['transform', 'opacity', 'borderRadius'],
-            transitionDuration: [duration.press, duration.press, duration.state],
+            transitionProperty: ['transform', 'opacity', 'borderRadius', 'backgroundColor'],
+            transitionDuration: [duration.press, duration.press, duration.state, duration.move],
             transitionTimingFunction: easeOut,
           },
         ]}

@@ -19,7 +19,7 @@ const STATE = 200;
 const MOVE = 320;
 /** What arrives waits for what leaves, so two titles never sit on top of each other. */
 const CLEAR = 80;
-export const duration = { press: PRESS, state: STATE } as const;
+export const duration = { press: PRESS, state: STATE, move: MOVE } as const;
 
 const moving = {
   appear: FadeIn.duration(STATE).easing(settle),

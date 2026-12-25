@@ -26,6 +26,13 @@ export function decibels(db: number): string {
   return `${signed(db)} dB`;
 }
 
+/** How wide the longest word of a title is in the poster typeface, as a multiple of the font size. */
+export function widestWord(title: string): number {
+  const width = (char: string) =>
+    /[mw]/i.test(char) ? 0.7 : /[iljtfrI1.,:'’!()-]/.test(char) ? 0.28 : char > '\u052f' ? 1 : 0.48;
+  return Math.max(...title.split(/\s+/).map((word) => [...word].reduce((sum, char) => sum + width(char), 0)));
+}
+
 export function signed(db: number): string {
   if (db === 0) return '0';
   return `${db > 0 ? '+' : '−'}${Math.abs(db)}`;

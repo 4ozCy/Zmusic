@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clock, decibels, duration, songs } from './format.ts';
+import { clock, decibels, duration, songs, widestWord } from './format.ts';
 
 test('clock', () => {
   assert.equal(clock(0), '0:00');
@@ -22,4 +22,10 @@ test('songs and decibels', () => {
   assert.equal(decibels(0), '0 dB');
   assert.equal(decibels(2.5), '+2.5 dB');
   assert.equal(decibels(-3), '−3 dB');
+});
+
+test('the widest word, checked against the font: Seventeen is 4.08 and Amber 2.53', () => {
+  assert.ok(Math.abs(widestWord('Seventeen Bridges') - 4.08) < 0.25);
+  assert.ok(Math.abs(widestWord('Amber') - 2.53) < 0.15);
+  assert.equal(widestWord('夜に'), 2);
 });

@@ -47,7 +47,7 @@ export function SongOptions({ id }: { id: string }) {
   return (
     <View style={{ paddingTop: space.xl, paddingBottom: insets.bottom + space.sm }}>
       <View style={{ paddingHorizontal: space.edge, paddingBottom: space.md, gap: 2 }}>
-        <Text variant="heading" accessibilityRole="header" numberOfLines={3}>
+        <Text variant="title" accessibilityRole="header" numberOfLines={3}>
           {track.title}
         </Text>
         <Text color="secondary" numberOfLines={2}>

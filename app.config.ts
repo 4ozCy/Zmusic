@@ -51,6 +51,15 @@ const config: ExpoConfig = {
                 { path: './node_modules/@expo-google-fonts/schibsted-grotesk/800ExtraBold/SchibstedGrotesk_800ExtraBold.ttf', weight: 800 },
               ],
             },
+            {
+              fontFamily: 'Fira Sans Extra Condensed',
+              fontDefinitions: [
+                {
+                  path: './node_modules/@expo-google-fonts/fira-sans-extra-condensed/800ExtraBold/FiraSansExtraCondensed_800ExtraBold.ttf',
+                  weight: 800,
+                },
+              ],
+            },
           ],
         },
       },

@@ -10,11 +10,22 @@ import { engine, useEngine } from 'zmusic-engine';
 
 import { useMusicAccess } from '@/hooks/use-music-access';
 import { MusicAccess } from '@/screens/music-access';
-import { fontFamily, useTheme } from '@/theme';
+import { displayFamily, Paint, useTheme, useTinted } from '@/theme';
+import { signature } from '@/utils/library';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const player = useEngine('player');
+  const colors = useTinted(player?.id ? signature(player) : null);
+  return (
+    <Paint value={colors}>
+      <App />
+    </Paint>
+  );
+}
+
+function App() {
   const { colors, isDark } = useTheme();
   const { access, request } = useMusicAccess();
   const ready = access !== 'checking';
@@ -69,7 +80,7 @@ export default function RootLayout() {
                 headerShadowVisible: false,
                 headerStyle: { backgroundColor: colors.background },
                 headerTintColor: colors.text,
-                headerTitleStyle: { fontFamily, fontSize: 20, fontWeight: '600' },
+                headerTitleStyle: { fontFamily: displayFamily, fontSize: 28, fontWeight: '800' },
               }}
             >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

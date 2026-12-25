@@ -21,7 +21,7 @@ export function Sleep() {
   return (
     <View style={{ paddingTop: space.xl, paddingBottom: insets.bottom + space.sm }}>
       <View style={{ paddingHorizontal: space.edge, paddingBottom: space.md }}>
-        <Text variant="heading" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header">
           Sleep timer
         </Text>
         <Text color="secondary">

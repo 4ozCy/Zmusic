@@ -14,11 +14,11 @@ export function Chip({ title, selected, onPress }: { title: string; selected?: b
         minHeight: 40,
         justifyContent: 'center',
         paddingHorizontal: space.lg,
-        borderRadius: radius.full,
-        backgroundColor: selected ? colors.text : colors.pressed,
+        borderRadius: radius.md,
+        backgroundColor: selected ? colors.accent : colors.pressed,
       }}
     >
-      <Text variant="small" color={selected ? 'background' : 'text'} style={{ fontWeight: '600' }}>
+      <Text variant="small" color={selected ? 'onAccent' : 'text'} style={{ fontWeight: '600' }}>
         {title}
       </Text>
     </Press>

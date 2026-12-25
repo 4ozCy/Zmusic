@@ -21,11 +21,13 @@ Zmusic has no playlists, favorites, album art or lyrics. With shuffle on, "Play 
 
 ## Design
 
-- The screens use type instead of artwork. The player sets the song title as large as it fits.
-- Light and dark themes follow your phone. Amber marks the current song and the main action.
+- The app draws type instead of artwork. The player sets the song title as large as it fits.
+- Each artist gets one of eight two-color posters, picked by a hash of the name. The player, the mini player, the song rows and Search use it. In the dark theme the two colors trade places.
+- The rest of the app is black and white. Switches, sliders and buttons take the color of the artist who is playing.
+- The player's controls are one deck of keys. The top key fills as the song plays, and you drag it to seek.
 - Skip a song and the next title rises out of the list below it. If your phone asks for less motion, titles change in place.
-- The typeface is Schibsted Grotesk. Icons are Material Symbols.
-- Sliders and switches are native Jetpack Compose controls from `@expo/ui`.
+- Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
+- Switches and the equalizer's sliders are native Jetpack Compose controls from `@expo/ui`.
 - Colors, type sizes and spacing live in `src/theme.ts`.
 
 ## Code

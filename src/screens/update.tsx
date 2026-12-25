@@ -26,7 +26,7 @@ export function Update() {
     <View
       style={{ padding: space.edge, paddingTop: space.xl, paddingBottom: insets.bottom + space.edge, gap: space.lg }}
     >
-      <Text variant="heading" accessibilityRole="header">
+      <Text variant="title" accessibilityRole="header">
         {
           {
             available: `Zmusic ${update.version} is out`,
