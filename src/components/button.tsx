@@ -1,0 +1,45 @@
+import { ActivityIndicator } from 'react-native';
+
+import { Icon, type IconName } from '@/components/icon';
+import { Press } from '@/components/press';
+import { Text } from '@/components/text';
+import { radius, space, touch, useTheme } from '@/theme';
+
+type Props = {
+  title: string;
+  onPress: () => void;
+  icon?: IconName;
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+  loading?: boolean;
+};
+
+export function Button({ title, onPress, icon, variant = 'primary', disabled, loading }: Props) {
+  const { colors } = useTheme();
+  const primary = variant === 'primary';
+  const ink = primary ? 'onAccent' : 'text';
+  return (
+    <Press
+      label={title}
+      onPress={onPress}
+      disabled={disabled || loading}
+      state={{ busy: loading }}
+      style={{
+        minHeight: touch,
+        paddingHorizontal: space.xl,
+        paddingVertical: space.md,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.sm,
+        borderRadius: radius.md,
+        backgroundColor: primary ? colors.accent : colors.pressed,
+      }}
+    >
+      {loading ? <ActivityIndicator color={colors[ink]} /> : icon && <Icon name={icon} size={22} color={ink} />}
+      <Text variant="label" color={ink}>
+        {title}
+      </Text>
+    </Press>
+  );
+}
