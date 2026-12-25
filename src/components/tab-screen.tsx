@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MiniPlayer } from '@/components/mini-player';
@@ -19,7 +20,10 @@ export function TabScreen({ children }: { children: React.ReactNode }) {
       }}
     >
       <View style={{ flex: 1 }}>{children}</View>
-      <MiniPlayer />
+      {/* It rises when the first song starts, not each time a tab opens. */}
+      <LayoutAnimationConfig skipEntering>
+        <MiniPlayer />
+      </LayoutAnimationConfig>
     </View>
   );
 }

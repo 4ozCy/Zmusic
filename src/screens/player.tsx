@@ -1,17 +1,20 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Player as PlayerState } from 'zmusic-engine';
 
 import { Empty } from '@/components/empty';
-import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
+import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Scrubber } from '@/components/scrubber';
 import { Text } from '@/components/text';
+import { UpNext } from '@/components/up-next';
 import { useSleepLabel } from '@/hooks/use-sleep-label';
-import { useTracksById } from '@/hooks/use-tracks-by-id';
-import { radius, space, useTheme } from '@/theme';
+import { useMotion } from '@/motion';
+import { space, useTheme } from '@/theme';
 
 export function Player() {
   const { colors } = useTheme();
@@ -43,25 +46,59 @@ export function Player() {
     >
       <TopBar player={player} />
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingHorizontal: space.edge, paddingVertical: space.lg, gap: space.md }}
-        >
-          <Title title={player.title} width={column / fontScale} />
-          <Text variant="heading" color="secondary" selectable>
-            {player.artist}
-          </Text>
-          <Text color="secondary" selectable>
-            {player.album}
-          </Text>
-        </ScrollView>
-        <View style={{ flex: landscape ? 1 : undefined, justifyContent: 'flex-end', gap: space.lg, paddingBottom: space.sm }}>
-          <Scrubber key={player.id} durationMs={player.durationMs} isPlaying={player.isPlaying} />
-          <Transport player={player} />
+        <View style={{ flex: 1 }}>
+          <LayoutAnimationConfig skipEntering>
+            <Song player={player} width={column / fontScale} />
+          </LayoutAnimationConfig>
           <UpNext player={player} />
+        </View>
+        <View
+          style={{
+            flex: landscape ? 1 : undefined,
+            justifyContent: 'flex-end',
+            gap: space.lg,
+            paddingTop: space.sm,
+            paddingBottom: space.xl,
+          }}
+        >
+          <Scrubber id={player.id} durationMs={player.durationMs} isPlaying={player.isPlaying} />
+          <Transport player={player} />
         </View>
       </View>
     </View>
+  );
+}
+
+/** The next song rises from the list below. Going back, the earlier one drops in from above. */
+function Song({ player, width }: { player: PlayerState; width: number }) {
+  const { dropIn, leave, riseIn } = useMotion();
+  const [seen, setSeen] = useState({ player, forward: true });
+  if (seen.player !== player) {
+    const before = seen.player;
+    // You went back if the song you left is now the next one. In a queue of two it's both, and forward wins.
+    const wentBack = player.upNext[0]?.id === before.id && before.upNext[0]?.id !== player.id;
+    setSeen({ player, forward: before.id === player.id ? seen.forward : !wentBack });
+  }
+  return (
+    <ScrollView
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: space.edge, paddingVertical: space.lg }}
+    >
+      <Animated.View
+        key={player.id}
+        entering={seen.forward ? riseIn : dropIn}
+        exiting={leave}
+        style={{ gap: space.md }}
+      >
+        <Title title={player.title} width={width} />
+        <Text variant="heading" color="secondary" selectable>
+          {player.artist}
+        </Text>
+        <Text color="secondary" selectable>
+          {player.album}
+        </Text>
+      </Animated.View>
+    </ScrollView>
   );
 }
 
@@ -105,7 +142,8 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
 function Title({ title, width }: { title: string; width: number }) {
   const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
   // Sized for a common phone, and smaller on a narrower one so the artist stays in view.
-  const byLength = (title.length <= 24 ? 64 : title.length <= 48 ? 52 : 40) * Math.min(1, width / 370);
+  const base = title.length <= 12 ? 84 : title.length <= 24 ? 64 : title.length <= 48 ? 52 : 40;
+  const byLength = base * Math.min(1, width / 370);
   // 0.62: an average letter's width in this weight, as a share of the font size.
   const size = Math.max(28, Math.min(byLength, Math.floor(width / (longest * 0.62))));
   return (
@@ -141,11 +179,12 @@ function Transport({ player }: { player: PlayerState }) {
           height: 80,
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: radius.full,
+          // Round at rest, squarer while the music plays.
+          borderRadius: isPlaying ? 26 : 40,
           backgroundColor: colors.accent,
         }}
       >
-        <Icon name={isPlaying ? 'pause' : 'play'} size={44} color="onAccent" />
+        <PlayPauseIcon isPlaying={isPlaying} size={44} color="onAccent" />
       </Press>
       <IconButton icon="next" label="Next song" size={40} onPress={() => engine.next()} />
       <IconButton
@@ -155,32 +194,5 @@ function Transport({ player }: { player: PlayerState }) {
         onPress={() => engine.cycleRepeat()}
       />
     </View>
-  );
-}
-
-function UpNext({ player }: { player: PlayerState }) {
-  const { colors } = useTheme();
-  const next = useTracksById().get(player.nextId ?? '');
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={next ? `Queue. Next: ${next.title}` : 'Queue'}
-      onPress={() => router.push('/queue')}
-      style={({ pressed }) => ({
-        minHeight: 56,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.lg,
-        paddingHorizontal: space.edge,
-        paddingVertical: space.sm,
-        backgroundColor: pressed ? colors.pressed : 'transparent',
-      })}
-    >
-      <Text color="secondary" numberOfLines={1} style={{ flex: 1 }}>
-        {next ? 'Next: ' : 'Last song in the queue'}
-        {next && <Text variant="label">{next.title}</Text>}
-      </Text>
-      <Icon name="queue" color="secondary" />
-    </Pressable>
   );
 }

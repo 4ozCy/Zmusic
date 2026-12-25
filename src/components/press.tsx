@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, type AccessibilityState, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+
+import { duration, easeOut } from '@/motion';
 
 type Props = {
   label: string;
@@ -12,9 +14,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-const easeOut = cubicBezier(0.23, 1, 0.32, 1);
-
-/** A button that gives a little under the finger. List rows change their background instead. */
+/** A button that gives a little under the finger. List rows ripple instead. */
 export function Press({ label, onPress, state, disabled, hitSlop, style, children }: Props) {
   const [pressed, setPressed] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -35,8 +35,8 @@ export function Press({ label, onPress, state, disabled, hitSlop, style, childre
           {
             opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
             transform: [{ scale: pressed && !reducedMotion ? 0.97 : 1 }],
-            transitionProperty: ['transform', 'opacity'],
-            transitionDuration: 120,
+            transitionProperty: ['transform', 'opacity', 'borderRadius'],
+            transitionDuration: [duration.press, duration.press, duration.state],
             transitionTimingFunction: easeOut,
           },
         ]}

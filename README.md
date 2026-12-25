@@ -11,7 +11,7 @@ An offline music player for Android. You see Expo (React Native) screens; a Kotl
 - **Home:** a 25-song mix that changes each day, shuffle for the whole library, and the 15 newest songs.
 - **Library:** your songs from A to Z, with a letter rail on the right edge.
 - **Search:** titles, artists and albums. "beyonce" finds "Beyoncé".
-- **Player:** seek, shuffle, repeat, sleep timer, equalizer and queue. It also runs from the notification, the lock screen and your headset.
+- **Player:** the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
 - **Equalizer:** ten bands from 31 Hz to 16 kHz, eleven presets, bass boost and preamp. The engine filters the audio itself, so the bands are the same on each phone.
 - **Bluetooth volume shortcuts:** press volume up twice for the next song, down twice for the previous one, or up three times to play or pause. The phone's own volume buttons count too. You can turn this off in Settings.
@@ -23,6 +23,7 @@ Zmusic has no playlists, favorites, album art or lyrics. With shuffle on, "Play 
 
 - The screens use type instead of artwork. The player sets the song title as large as it fits.
 - Light and dark themes follow your phone. Amber marks the current song and the main action.
+- Skip a song and the next title rises out of the list below it. If your phone asks for less motion, titles change in place.
 - The typeface is Schibsted Grotesk. Icons are Material Symbols.
 - Sliders and switches are native Jetpack Compose controls from `@expo/ui`.
 - Colors, type sizes and spacing live in `src/theme.ts`.
@@ -37,6 +38,7 @@ src/
   hooks/        permission, sleep countdown, error badge
   utils/        formatting, daily mix, search, with tests
   theme.ts      colors, type, spacing
+  motion.ts     timing for the animations
 modules/zmusic-engine/
   index.ts      typed functions and the useEngine() hook
   android/      Kotlin: player, equalizer, library, updater, bug log

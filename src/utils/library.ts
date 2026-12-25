@@ -63,6 +63,16 @@ export function groupByLetter(tracks: Track[]) {
   return { rows, ordered, starts };
 }
 
+/** A key per queue row. A song can be queued twice, so its second row gets its own. */
+export function rowKeys(ids: string[]): string[] {
+  const seen = new Map<string, number>();
+  return ids.map((id) => {
+    const count = seen.get(id) ?? 0;
+    seen.set(id, count + 1);
+    return `${id}-${count}`;
+  });
+}
+
 /** Lower case, accents removed: "Beyoncé" is found by "beyonce". */
 function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

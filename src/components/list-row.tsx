@@ -20,15 +20,15 @@ export function ListRow({ title, detail, icon, color = 'text', trailing, ...prop
     <Pressable
       accessibilityRole="button"
       {...props}
-      style={({ pressed }) => ({
+      android_ripple={{ color: colors.ripple }}
+      style={{
         minHeight: 56,
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.lg,
         paddingHorizontal: space.edge,
         paddingVertical: space.md,
-        backgroundColor: pressed ? colors.pressed : 'transparent',
-      })}
+      }}
     >
       {icon && <Icon name={icon} color={color === 'text' ? 'secondary' : color} />}
       <View style={{ flex: 1, gap: 2 }}>

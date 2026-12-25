@@ -240,7 +240,7 @@ class ZmusicEngineModule : Module() {
                     "repeatMode" to REPEAT_NAMES[s.repeatMode],
                     "durationMs" to s.durationMs,
                     "index" to s.currentIndex,
-                    "nextId" to s.nextId,
+                    "upNext" to s.upNext.map { mapOf("index" to it.index, "id" to it.id) },
                     "queueLength" to s.queue.size,
                     "queueVersion" to version,
                 ),

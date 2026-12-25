@@ -8,7 +8,7 @@ export default function TabsLayout() {
     <NativeTabs
       backgroundColor={colors.surface}
       indicatorColor={colors.pressed}
-      rippleColor={colors.pressed}
+      rippleColor={colors.ripple}
       iconColor={{ default: colors.secondary, selected: colors.accent }}
       labelStyle={{
         default: { fontFamily, fontWeight: '600', color: colors.secondary },

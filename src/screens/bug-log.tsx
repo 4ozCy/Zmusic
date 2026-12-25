@@ -96,12 +96,12 @@ function Entry({ entry }: { entry: LogEntry }) {
       accessibilityState={{ expanded: entry.detail ? open : undefined }}
       disabled={!entry.detail}
       onPress={() => setOpen(!open)}
-      style={({ pressed }) => ({
+      android_ripple={{ color: colors.ripple }}
+      style={{
         gap: 2,
         paddingHorizontal: space.edge,
         paddingVertical: space.md,
-        backgroundColor: pressed ? colors.pressed : 'transparent',
-      })}
+      }}
     >
       <Text variant="small" color={serious ? 'danger' : 'secondary'}>
         {`${entry.level}, ${entry.source}, ${time}`}

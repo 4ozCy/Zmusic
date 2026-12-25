@@ -7,10 +7,19 @@ import { Text } from '@/components/text';
 import { space } from '@/theme';
 import { clock } from '@/utils/format';
 
-export function Scrubber({ durationMs, isPlaying }: { durationMs: number; isPlaying: boolean }) {
+type Props = { id: string; durationMs: number; isPlaying: boolean };
+
+export function Scrubber({ id, durationMs, isPlaying }: Props) {
   const [position, setPosition] = useState(0);
   /** Where the finger is. The song keeps playing from its old place until the finger lifts. */
   const [dragged, setDragged] = useState<number | null>(null);
+  // A new song starts over. The native slider stays mounted, so it doesn't blink between songs.
+  const [song, setSong] = useState(id);
+  if (song !== id) {
+    setSong(id);
+    setPosition(0);
+    setDragged(null);
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -28,7 +37,7 @@ export function Scrubber({ durationMs, isPlaying }: { durationMs: number; isPlay
       mounted = false;
       clearTimeout(timer);
     };
-  }, [isPlaying]);
+  }, [id, isPlaying]);
 
   const shown = Math.min(dragged ?? position, durationMs);
   return (

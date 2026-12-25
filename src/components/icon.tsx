@@ -17,7 +17,6 @@ const glyphs = {
   play: '\ue037',
   playLast: '\ue03b',
   playNext: '\ue05f',
-  playing: '\ue1b8',
   previous: '\ue045',
   queue: '\ue03d',
   repeat: '\ue040',

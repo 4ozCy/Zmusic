@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Track } from 'zmusic-engine';
 
-import { dailyMix, groupByLetter, indexTracks, letterOf, recentlyAdded, searchTracks, topArtists } from './library.ts';
+import { dailyMix, groupByLetter, indexTracks, letterOf, recentlyAdded, rowKeys, searchTracks, topArtists } from './library.ts';
 
 function track(id: number, title: string, artist = 'Artist', album = 'Album'): Track {
   return { id: String(id), title, artist, album, durationMs: 1000, dateAdded: id, fileName: `${title}.mp3` };
@@ -46,4 +46,9 @@ test('recent songs and top artists', () => {
   const list = [track(1, 'a', 'X'), track(3, 'b', 'Y'), track(2, 'c', 'Y'), track(4, 'd', 'Unknown artist')];
   assert.deepEqual(recentlyAdded(list, 2).map((t) => t.id), ['4', '3']);
   assert.deepEqual(topArtists(list, 5), ['Y', 'X']);
+});
+
+test('queue rows keep their key when the rows above them go, and repeats get their own', () => {
+  assert.deepEqual(rowKeys(['a', 'b', 'a']), ['a-0', 'b-0', 'a-1']);
+  assert.deepEqual(rowKeys(['b', 'c']), ['b-0', 'c-0']);
 });

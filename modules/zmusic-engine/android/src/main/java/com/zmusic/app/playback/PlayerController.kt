@@ -8,7 +8,6 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -161,8 +160,18 @@ class PlayerController(context: Context) {
             durationMs = c.duration.coerceAtLeast(0L),
             queue = queue,
             currentIndex = c.currentMediaItemIndex,
-            nextId = c.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { c.getMediaItemAt(it).mediaId },
+            upNext = upNext(c),
         )
+    }
+
+    /** The next few songs in the order they will play. */
+    private fun upNext(c: MediaController): List<UpNext> {
+        val timeline = c.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        // The next button leaves a repeating song, so this list looks past it too.
+        val repeat = if (c.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else c.repeatMode
+        return follow(c.currentMediaItemIndex, UP_NEXT) { timeline.getNextWindowIndex(it, repeat, c.shuffleModeEnabled) }
+            .map { UpNext(it, c.getMediaItemAt(it).mediaId) }
     }
 
     /**
@@ -224,7 +233,10 @@ class PlayerController(context: Context) {
     fun next() = run { it.seekToNextMediaItem() }
     fun previous() = run { it.seekToPrevious() }
     fun seekTo(ms: Long) = run { it.seekTo(ms) }
-    fun skipTo(index: Int) = run { it.seekTo(index, 0L) }
+    fun skipTo(index: Int) = run {
+        it.seekTo(index, 0L)
+        it.play()
+    }
     fun removeAt(index: Int) = run { it.removeMediaItem(index) }
     fun setShuffle(enabled: Boolean) = run { it.shuffleModeEnabled = enabled }
     fun toggleShuffle() = run { it.shuffleModeEnabled = !it.shuffleModeEnabled }
@@ -318,5 +330,8 @@ class PlayerController(context: Context) {
         const val FILL_BATCH = 250
         const val FILL_GAP_MS = 60L
         const val MAX_FAILURES_IN_A_ROW = 8
+
+        /** As many as the player screen has room for on a tall phone. */
+        const val UP_NEXT = 6
     }
 }

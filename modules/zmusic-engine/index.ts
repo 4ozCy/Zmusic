@@ -22,8 +22,8 @@ export type Player = {
   repeatMode: 'off' | 'one' | 'all';
   durationMs: number;
   index: number;
-  /** What plays after this song, with shuffle and repeat taken into account. */
-  nextId: string | null;
+  /** Up to six songs after this one, in the order they play. `index` is the place in the queue. */
+  upNext: { index: number; id: string }[];
   queueLength: number;
   /** Goes up when the queue changes. Fetch the ids with `getQueue()` then. */
   queueVersion: number;
