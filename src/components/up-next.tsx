@@ -25,8 +25,10 @@ export function UpNext({ player }: { player: Player }) {
   const row = Math.max(touch, type.body.lineHeight * fontScale + 2 * space.md);
   const shown = player.upNext.slice(0, Math.max(0, Math.floor(height / row) - 1));
   const keys = rowKeys(shown.map((next) => next.id));
-  const heading =
-    player.upNext.length === 0 ? 'Last song in the queue' : player.repeatMode === 'one' ? 'Next, after repeat' : 'Next';
+  const label = player.repeatMode === 'one' ? 'Next, after repeat' : 'Next';
+  // Without room for a row, the heading names the song.
+  const first = shown.length === 0 && tracks.get(player.upNext[0]?.id ?? '')?.title;
+  const heading = player.upNext.length === 0 ? 'Last song in the queue' : first ? `${label}: ${first}` : label;
 
   return (
     <View
