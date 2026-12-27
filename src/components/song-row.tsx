@@ -18,15 +18,13 @@ type SongLineProps = {
   title: string;
   artist: string;
   isCurrent: boolean;
-  /** Replaces the sleeve, for songs that have a cover. */
-  art?: React.ReactNode;
   onPress: () => void;
   onLongPress?: () => void;
   /** The button at the end of the row. */
   children: React.ReactNode;
 };
 
-export function SongLine({ title, artist, isCurrent, art, onPress, onLongPress, children }: SongLineProps) {
+export function SongLine({ title, artist, isCurrent, onPress, onLongPress, children }: SongLineProps) {
   const { colors } = useTheme();
   const height = useSongRowHeight();
   return (
@@ -48,7 +46,7 @@ export function SongLine({ title, artist, isCurrent, art, onPress, onLongPress, 
           backgroundColor: isCurrent ? colors.pressed : undefined,
         }}
       >
-        {art ?? <Sleeve name={signature({ title, artist })} isCurrent={isCurrent} />}
+        <Sleeve name={signature({ title, artist })} isCurrent={isCurrent} />
         <View style={{ flex: 1 }}>
           <Text variant="label" numberOfLines={1}>
             {title}

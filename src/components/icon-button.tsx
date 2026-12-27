@@ -16,17 +16,15 @@ type Props = {
   lit?: boolean;
   /** Puts it on a glass disc of its own. */
   glass?: boolean;
-  disabled?: boolean;
 };
 
-export function IconButton({ icon, label, onPress, size = 24, color, state, lit, glass, disabled }: Props) {
+export function IconButton({ icon, label, onPress, size = 24, color, state, lit, glass }: Props) {
   const { colors } = useTheme();
   const button = (
     <Press
       label={label}
       onPress={onPress}
       state={state}
-      disabled={disabled}
       style={{
         width: touch,
         height: touch,

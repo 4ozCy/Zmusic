@@ -10,7 +10,6 @@ import { engine, useEngine } from 'zmusic-engine';
 
 import { useMusicAccess } from '@/hooks/use-music-access';
 import { MusicAccess } from '@/screens/music-access';
-import { useSpotifyInFront } from '@/spotify/player';
 import { Paint, poster, useTheme } from '@/theme';
 import { signature } from '@/utils/library';
 
@@ -19,7 +18,7 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const { isDark, colors: house } = useTheme();
   const player = useEngine('player');
-  const playing = useSpotifyInFront() ?? (player?.id ? player : null);
+  const playing = player?.id ? player : null;
   const colors = playing ? poster(signature(playing), isDark) : house;
   return (
     <Paint value={colors}>
@@ -78,7 +77,6 @@ function App() {
           <>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="player" options={{ animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="spotify-player" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="song/[id]" options={sheet} />
               <Stack.Screen name="sleep" options={sheet} />
               <Stack.Screen name="update" options={sheet} />

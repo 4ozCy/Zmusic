@@ -3,8 +3,7 @@
   "android": {
     "modules": [
       "com.zmusic.app.ZmusicEngineModule",
-      "com.zmusic.app.glass.GlassModule",
-      "com.zmusic.app.spotify.SpotifyModule"
+      "com.zmusic.app.glass.GlassModule"
     ]
   }
 }

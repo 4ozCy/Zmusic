@@ -12,7 +12,6 @@ export const tabs = [
   { name: 'index', href: '/', title: 'Home', icon: 'home' },
   { name: 'library', href: '/library', title: 'Library', icon: 'library' },
   { name: 'search', href: '/search', title: 'Search', icon: 'search' },
-  { name: 'spotify', href: '/spotify', title: 'Spotify', icon: 'spotify' },
 ] as const satisfies { name: string; href: string; title: string; icon: IconName }[];
 
 const HEIGHT = 60;
