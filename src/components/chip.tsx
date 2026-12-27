@@ -14,7 +14,7 @@ export function Chip({ title, selected, onPress }: { title: string; selected?: b
         minHeight: 40,
         justifyContent: 'center',
         paddingHorizontal: space.lg,
-        borderRadius: radius.md,
+        borderRadius: radius.full,
         backgroundColor: selected ? colors.accent : colors.pressed,
       }}
     >

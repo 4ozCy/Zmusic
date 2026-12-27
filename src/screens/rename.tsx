@@ -4,6 +4,7 @@ import { ScrollView, TextInput, ToastAndroid } from 'react-native';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
 import { Button } from '@/components/button';
+import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { Text } from '@/components/text';
 import { useTracksById } from '@/hooks/use-tracks-by-id';
@@ -45,7 +46,7 @@ function RenameForm({ track }: { track: Track }) {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: space.edge, gap: space.lg, alignItems: 'stretch' }}
+      contentContainerStyle={{ padding: space.edge, paddingBottom: useBottomSpace(), gap: space.lg, alignItems: 'stretch' }}
     >
       <TextInput
         autoFocus
@@ -72,7 +73,7 @@ function RenameForm({ track }: { track: Track }) {
           borderRadius: radius.md,
           borderWidth: 1,
           borderColor: error ? colors.danger : colors.line,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.pressed,
         }}
       />
       <Text color={error ? 'danger' : 'secondary'} accessibilityLiveRegion="polite">

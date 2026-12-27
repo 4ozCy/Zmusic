@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine } from 'zmusic-engine';
 
 import { Button } from '@/components/button';
+import { Sheet } from '@/components/sheet';
 import { Text } from '@/components/text';
 import { space, useTheme } from '@/theme';
 
 export function Update() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const update = useEngine('update');
   const gone = update?.status === 'idle';
 
@@ -23,9 +22,8 @@ export function Update() {
   const megabytes = Math.max(1, Math.round(update.sizeBytes / 1_000_000));
   const actions = { flexDirection: 'row', flexWrap: 'wrap', gap: space.md } as const;
   return (
-    <View
-      style={{ padding: space.edge, paddingTop: space.xl, paddingBottom: insets.bottom + space.edge, gap: space.lg }}
-    >
+    <Sheet>
+      <View style={{ paddingHorizontal: space.edge, paddingBottom: space.sm, gap: space.lg }}>
       <Text variant="title" accessibilityRole="header">
         {
           {
@@ -87,6 +85,7 @@ export function Update() {
           </View>
         </>
       )}
-    </View>
+      </View>
+    </Sheet>
   );
 }

@@ -10,14 +10,17 @@ import { engine, useEngine } from 'zmusic-engine';
 
 import { useMusicAccess } from '@/hooks/use-music-access';
 import { MusicAccess } from '@/screens/music-access';
-import { displayFamily, Paint, useTheme, useTinted } from '@/theme';
+import { useSpotifyInFront } from '@/spotify/player';
+import { Paint, poster, useTheme } from '@/theme';
 import { signature } from '@/utils/library';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const { isDark, colors: house } = useTheme();
   const player = useEngine('player');
-  const colors = useTinted(player?.id ? signature(player) : null);
+  const playing = useSpotifyInFront() ?? (player?.id ? player : null);
+  const colors = playing ? poster(signature(playing), isDark) : house;
   return (
     <Paint value={colors}>
       <App />
@@ -51,10 +54,8 @@ function App() {
   const base = isDark ? DarkTheme : DefaultTheme;
   const sheet = {
     presentation: 'formSheet',
-    headerShown: false,
     sheetAllowedDetents: 'fitToContents',
-    sheetCornerRadius: 24,
-    contentStyle: { backgroundColor: colors.surface },
+    contentStyle: { backgroundColor: 'transparent' },
   } as const;
 
   return (
@@ -75,21 +76,9 @@ function App() {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         {access === 'granted' ? (
           <>
-            <Stack
-              screenOptions={{
-                headerShadowVisible: false,
-                headerStyle: { backgroundColor: colors.background },
-                headerTintColor: colors.text,
-                headerTitleStyle: { fontFamily: displayFamily, fontSize: 28, fontWeight: '800' },
-              }}
-            >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="player" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
-              <Stack.Screen name="queue" options={{ title: 'Queue' }} />
-              <Stack.Screen name="equalizer" options={{ title: 'Equalizer' }} />
-              <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-              <Stack.Screen name="bug-log" options={{ title: 'Bug log' }} />
-              <Stack.Screen name="rename/[id]" options={{ title: 'Rename file' }} />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="player" options={{ animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="spotify-player" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="song/[id]" options={sheet} />
               <Stack.Screen name="sleep" options={sheet} />
               <Stack.Screen name="update" options={sheet} />

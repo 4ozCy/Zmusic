@@ -1,5 +1,6 @@
 import { ActivityIndicator } from 'react-native';
 
+import { Glass } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { Press } from '@/components/press';
 import { Text } from '@/components/text';
@@ -18,7 +19,7 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, lo
   const { colors } = useTheme();
   const primary = variant === 'primary';
   const ink = primary ? 'onAccent' : 'text';
-  return (
+  const button = (
     <Press
       label={title}
       onPress={onPress}
@@ -32,8 +33,8 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, lo
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.sm,
-        borderRadius: radius.md,
-        backgroundColor: primary ? colors.accent : colors.pressed,
+        borderRadius: radius.full,
+        backgroundColor: primary ? colors.accent : 'transparent',
       }}
     >
       {loading ? <ActivityIndicator color={colors[ink]} /> : icon && <Icon name={icon} size={22} color={ink} />}
@@ -42,4 +43,5 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, lo
       </Text>
     </Press>
   );
+  return primary ? button : <Glass cornerRadius={touch / 2}>{button}</Glass>;
 }

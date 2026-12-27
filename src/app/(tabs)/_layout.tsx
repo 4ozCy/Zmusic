@@ -1,33 +1,34 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
+import { useWindowDimensions, View } from 'react-native';
 
-import { fontFamily, useTheme } from '@/theme';
+import { Docked } from '@/components/docked';
+import { NowPlayingBar } from '@/components/now-playing-bar';
+import { TabBar, tabs } from '@/components/tab-bar';
+import { space } from '@/theme';
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
   return (
-    <NativeTabs
-      backgroundColor={colors.surface}
-      indicatorColor={colors.pressed}
-      rippleColor={colors.ripple}
-      iconColor={{ default: colors.secondary, selected: colors.accent }}
-      labelStyle={{
-        default: { fontFamily, fontWeight: '600', color: colors.secondary },
-        selected: { fontFamily, fontWeight: '600', color: colors.text },
-      }}
-      labelVisibilityMode="labeled"
-    >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon md="home" />
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="library">
-        <NativeTabs.Trigger.Icon md="library_music" />
-        <NativeTabs.Trigger.Label>Library</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="search">
-        <NativeTabs.Trigger.Icon md="search" />
-        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs>
+      <Docked
+        dock={
+          // Side by side when the phone lies on its side, where height is short.
+          <View style={{ flexDirection: landscape ? 'row' : 'column', gap: space.sm }}>
+            <NowPlayingBar />
+            <View style={{ flex: landscape ? 1 : undefined }}>
+              <TabBar />
+            </View>
+          </View>
+        }
+      >
+        <TabSlot />
+      </Docked>
+      <TabList style={{ display: 'none' }}>
+        {tabs.map(({ name, href }) => (
+          <TabTrigger key={name} name={name} href={href} />
+        ))}
+      </TabList>
+    </Tabs>
   );
 }

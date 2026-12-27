@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine } from 'zmusic-engine';
 
+import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { IconButton } from '@/components/icon-button';
 import { SongLine, useSongRowHeight } from '@/components/song-row';
@@ -17,7 +17,7 @@ import { rowKeys } from '@/utils/library';
 export function Queue() {
   const { colors } = useTheme();
   const { reflow } = useMotion();
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomSpace();
   const height = useSongRowHeight();
   const player = useEngine('player');
   const tracks = useTracksById();
@@ -38,7 +38,7 @@ export function Queue() {
   const keys = rowKeys(ids);
   return (
     <View style={{ flex: 1 }}>
-      <Text color="secondary" style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>
+      <Text color="secondary" style={{ paddingHorizontal: space.edge, paddingBottom: space.sm }}>
         {player.shuffle ? `${songs(ids.length)}. Shuffle is on, so the order you hear differs.` : songs(ids.length)}
       </Text>
       <Animated.FlatList
@@ -47,7 +47,7 @@ export function Queue() {
         itemLayoutAnimation={reflow}
         getItemLayout={(_, i) => ({ index: i, length: height, offset: i * height })}
         initialScrollIndex={Math.max(0, Math.min(player.index, ids.length - 1))}
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.lg }}
+        contentContainerStyle={{ paddingBottom: bottom }}
         extraData={[player.index, tracks]}
         renderItem={({ item: id, index }) => {
           const track = tracks.get(id);

@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { PlayingBars } from '@/components/playing-bars';
 import { Text } from '@/components/text';
-import { Paint, poster, radius, useTheme } from '@/theme';
+import { Paint, poster, radius } from '@/theme';
 import { initial } from '@/utils/library';
 
 const SIZE = 48;
@@ -10,7 +10,8 @@ const LETTER = SIZE * 1.5;
 
 /** Stands in for a cover: a letter too big for its square. The current song shows the bars. */
 export function Sleeve({ name, isCurrent }: { name: string; isCurrent: boolean }) {
-  const colors = poster(name, useTheme().isDark);
+  // Bright in the dark theme too: it's what a cover would be.
+  const colors = poster(name, false);
   return (
     <Paint value={colors}>
       <View
@@ -22,7 +23,7 @@ export function Sleeve({ name, isCurrent }: { name: string; isCurrent: boolean }
           justifyContent: 'center',
           borderRadius: radius.sm,
           overflow: 'hidden',
-          backgroundColor: colors.background,
+          backgroundColor: colors.near,
         }}
       >
         {isCurrent ? (

@@ -6,11 +6,13 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { Text } from '@/components/text';
 import { radius, space, useTheme } from '@/theme';
 
+type Props = { letters: string[]; bottom: number; onLetter: (index: number) => void };
+
 /**
  * Drag down the edge of the library to jump through the alphabet. TalkBack skips it: the letter
  * headings in the list are marked as headings, which it can already jump between.
  */
-export function LetterRail({ letters, onLetter }: { letters: string[]; onLetter: (index: number) => void }) {
+export function LetterRail({ letters, bottom, onLetter }: Props) {
   const { colors } = useTheme();
   const height = useRef(1);
   const last = useRef(-1);
@@ -45,7 +47,7 @@ export function LetterRail({ letters, onLetter }: { letters: string[]; onLetter:
         onLayout={(event) => {
           height.current = event.nativeEvent.layout.height;
         }}
-        style={{ width: 28, marginVertical: space.sm }}
+        style={{ width: 28, marginTop: space.sm, marginBottom: bottom }}
       >
         {letters.map((letter, i) => (
           <View key={letter} style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }}>

@@ -5,20 +5,23 @@ import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Player as PlayerState } from 'zmusic-engine';
 
+import { Aura } from '@/components/aura';
 import { Empty } from '@/components/empty';
+import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
-import { Painted } from '@/components/painted';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Scrubber } from '@/components/scrubber';
 import { Text } from '@/components/text';
 import { UpNext } from '@/components/up-next';
 import { useSleepLabel } from '@/hooks/use-sleep-label';
 import { useMotion } from '@/motion';
-import { overhang, radius, space } from '@/theme';
+import { overhang, radius, space, touch } from '@/theme';
 import { posterSize } from '@/utils/format';
-import { signature } from '@/utils/library';
+
+const getPosition = () => engine.getPosition();
+const seek = (ms: number) => engine.seek(ms);
 
 export function Player() {
   const { width, height, fontScale } = useWindowDimensions();
@@ -29,6 +32,7 @@ export function Player() {
   if (!player?.id) {
     return (
       <View style={{ flex: 1, paddingTop: insets.top }}>
+        <Aura />
         <TopBar player={player} />
         <Empty title="Nothing is playing" body="Pick a song from Home or your library." />
       </View>
@@ -39,8 +43,7 @@ export function Player() {
   // What the bars above and below, and in portrait the deck, leave for the song.
   const room = height - (landscape ? 130 : 330);
   return (
-    <Painted
-      name={signature(player)}
+    <View
       style={{
         flex: 1,
         paddingTop: insets.top,
@@ -49,6 +52,7 @@ export function Player() {
         paddingRight: insets.right,
       }}
     >
+      <Aura />
       <TopBar player={player} />
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
         <View style={{ flex: 1 }}>
@@ -69,7 +73,7 @@ export function Player() {
           <Transport player={player} />
         </View>
       </View>
-    </Painted>
+    </View>
   );
 }
 
@@ -111,33 +115,34 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
   const equalizerOn = useEngine('equalizer')?.enabled ?? false;
   const id = player?.id;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs }}>
-      <IconButton icon="chevronDown" label="Close player" size={32} onPress={() => router.back()} />
-      <View style={{ flex: 1 }} />
-      {sleep && (
-        <Text variant="label" accessible={false} style={{ paddingRight: space.sm }}>
-          {sleep}
-        </Text>
-      )}
-      <IconButton
-        icon="sleep"
-        label={sleep ? `Sleep timer, ${sleep}` : 'Sleep timer, off'}
-        lit={sleep !== null}
-        onPress={() => router.push('/sleep')}
-      />
-      <IconButton
-        icon="equalizer"
-        label={equalizerOn ? 'Equalizer, on' : 'Equalizer, off'}
-        lit={equalizerOn}
-        onPress={() => router.push('/equalizer')}
-      />
-      {id && (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.md }}>
+      <IconButton glass icon="chevronDown" label="Close player" size={32} onPress={() => router.back()} />
+      <Glass cornerRadius={touch / 2} style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {sleep && (
+          <Text variant="label" accessible={false} style={{ paddingLeft: space.lg }}>
+            {sleep}
+          </Text>
+        )}
         <IconButton
-          icon="more"
-          label="Song options"
-          onPress={() => router.push({ pathname: '/song/[id]', params: { id } })}
+          icon="sleep"
+          label={sleep ? `Sleep timer, ${sleep}` : 'Sleep timer, off'}
+          lit={sleep !== null}
+          onPress={() => router.push('/sleep')}
         />
-      )}
+        <IconButton
+          icon="equalizer"
+          label={equalizerOn ? 'Equalizer, on' : 'Equalizer, off'}
+          lit={equalizerOn}
+          onPress={() => router.push('/equalizer')}
+        />
+        {id && (
+          <IconButton
+            icon="more"
+            label="Song options"
+            onPress={() => router.push({ pathname: '/song/[id]', params: { id } })}
+          />
+        )}
+      </Glass>
     </View>
   );
 }
@@ -164,7 +169,7 @@ function Transport({ player }: { player: PlayerState }) {
   const repeat = { off: 'Repeat off', one: 'Repeat one', all: 'Repeat all' }[repeatMode];
   return (
     <Deck>
-      <Scrubber id={id} durationMs={durationMs} isPlaying={isPlaying} />
+      <Scrubber id={id} durationMs={durationMs} isPlaying={isPlaying} getPosition={getPosition} onSeek={seek} />
       <KeyRow>
         <Key label="Previous song" height={84} onPress={() => engine.previous()}>
           <Icon name="previous" size={44} />
@@ -174,8 +179,8 @@ function Transport({ player }: { player: PlayerState }) {
           tone="solid"
           flex={1.7}
           height={84}
-          // Round at rest, square like the others while the music plays.
-          cornerRadius={isPlaying ? radius.sm : 42}
+          // Round at rest, like the other keys while the music plays.
+          cornerRadius={isPlaying ? radius.key : 42}
           onPress={() => engine.togglePlay()}
         >
           <PlayPauseIcon isPlaying={isPlaying} size={60} color="onAccent" />

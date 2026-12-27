@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { engine } from 'zmusic-engine';
 
 import { Text } from '@/components/text';
 import { radius, space, useTheme, type ColorName } from '@/theme';
@@ -11,10 +10,17 @@ import { clock } from '@/utils/format';
 
 const STEP = 10_000;
 
-type Props = { id: string; durationMs: number; isPlaying: boolean };
+type Props = {
+  id: string;
+  durationMs: number;
+  isPlaying: boolean;
+  getPosition: () => Promise<number>;
+  /** Left out when the song can't be moved. */
+  onSeek?: (ms: number) => void;
+};
 
 /** The top key of the player's deck. It fills as the song plays, and you drag it to seek. */
-export function Scrubber({ id, durationMs, isPlaying }: Props) {
+export function Scrubber({ id, durationMs, isPlaying, getPosition, onSeek }: Props) {
   const { colors } = useTheme();
   const [position, setPosition] = useState(0);
   /** Where the finger is. The song keeps playing from its old place until the finger lifts. */
@@ -31,7 +37,7 @@ export function Scrubber({ id, durationMs, isPlaying }: Props) {
     let timer: ReturnType<typeof setTimeout>;
     // Each read waits for the last one, so they can't pile up on a slow phone.
     const read = async () => {
-      const ms = await engine.getPosition();
+      const ms = await getPosition();
       if (!mounted) return;
       setPosition(ms);
       // Paused, the position only moves by a seek from outside (a headset, the notification).
@@ -42,7 +48,7 @@ export function Scrubber({ id, durationMs, isPlaying }: Props) {
       mounted = false;
       clearTimeout(timer);
     };
-  }, [id, isPlaying]);
+  }, [id, isPlaying, getPosition]);
 
   const length = Math.max(durationMs, 1);
   const width = useSharedValue(0);
@@ -54,7 +60,7 @@ export function Scrubber({ id, durationMs, isPlaying }: Props) {
 
   const seek = (ms: number) => {
     const target = Math.min(length, Math.max(0, ms));
-    engine.seek(target);
+    onSeek?.(target);
     setPosition(target);
     setDragged(null);
   };
@@ -66,6 +72,7 @@ export function Scrubber({ id, durationMs, isPlaying }: Props) {
     scheduleOnRN(setDragged, share.get() * length);
   };
   const pan = usePanGesture({
+    enabled: onSeek !== undefined,
     minDistance: 0,
     onBegin: (event) => {
       dragging.set(true);
@@ -108,19 +115,19 @@ export function Scrubber({ id, durationMs, isPlaying }: Props) {
       <View
         collapsable={false}
         accessible
-        accessibilityRole="adjustable"
+        accessibilityRole={onSeek ? 'adjustable' : 'progressbar'}
         accessibilityLabel="Position in the song"
         accessibilityValue={{ text: `${clock(shown)} of ${clock(durationMs)}` }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        accessibilityActions={onSeek && [{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent }) =>
           seek(position + (nativeEvent.actionName === 'increment' ? STEP : -STEP))
         }
         onLayout={(event) => width.set(event.nativeEvent.layout.width)}
-        style={{ minHeight: 52, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.pressed }}
+        style={{ minHeight: 52, borderRadius: radius.key, overflow: 'hidden', backgroundColor: colors.pressed }}
       >
         {times('text')}
         <Animated.View
-          style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: colors.accent }, fill]}
+          style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: radius.key, backgroundColor: colors.accent }, fill]}
         >
           <Animated.View style={[{ flex: 1 }, hold]}>{times('onAccent')}</Animated.View>
         </Animated.View>

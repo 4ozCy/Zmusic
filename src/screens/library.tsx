@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { ActivityIndicator, FlatList, useWindowDimensions, View } from 'react-native';
 import { engine, useEngine } from 'zmusic-engine';
 
+import { useBottomSpace } from '@/components/docked';
 import { LetterRail } from '@/components/letter-rail';
 import { NoMusic } from '@/components/no-music';
 import { SongRow, useSongRowHeight } from '@/components/song-row';
@@ -15,6 +16,7 @@ export function Library() {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const tracks = useEngine('tracks');
+  const bottom = useBottomSpace();
   const list = useRef<FlatList<LibraryRow>>(null);
   const { rows, ordered, starts } = groupByLetter(tracks ?? []);
   const ids = ordered.map((track) => track.id);
@@ -47,6 +49,7 @@ export function Library() {
             getItemLayout={(_, index) => ({ index, length: heights[index], offset: offsets[index] })}
             initialNumToRender={14}
             showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: bottom }}
             renderItem={({ item }) =>
               item.kind === 'letter' ? (
                 <View style={{ height: letterHeight, justifyContent: 'flex-end', paddingHorizontal: space.edge }}>
@@ -62,6 +65,7 @@ export function Library() {
           {starts.length > 1 && (
             <LetterRail
               letters={starts.map((start) => start.letter)}
+              bottom={bottom}
               onLetter={(i) => list.current?.scrollToOffset({ offset: offsets[starts[i].row], animated: false })}
             />
           )}

@@ -1,5 +1,10 @@
+import { Page } from '@/components/page';
 import { Equalizer } from '@/screens/equalizer';
 
 export default function EqualizerRoute() {
-  return <Equalizer />;
+  return (
+    <Page title="Equalizer">
+      <Equalizer />
+    </Page>
+  );
 }

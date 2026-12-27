@@ -1,5 +1,6 @@
-import { requireNativeModule, type NativeModule } from 'expo';
+import { requireNativeModule, requireNativeView, type NativeModule } from 'expo';
 import { useSyncExternalStore } from 'react';
+import type { ViewProps } from 'react-native';
 
 export type Track = {
   id: string;
@@ -153,6 +154,14 @@ const subscribers = Object.fromEntries(
   ),
 ) as Record<keyof EngineState, (onChange: () => void) => () => void>;
 
+/**
+ * Follows a value outside of React. Use this, not `engine.addListener`: the engine sends what it has
+ * to the first listener only, and this one shares it.
+ */
+export function watchEngine<K extends keyof EngineState>(name: K, onValue: (value: EngineState[K]) => void) {
+  return subscribe(name, () => onValue(values[name] as EngineState[K]));
+}
+
 /** The latest value the engine sent, or undefined until the first one arrives. */
 export function useEngine<K extends keyof EngineState>(name: K): EngineState[K] | undefined {
   return useSyncExternalStore(subscribers[name], () => values[name] as EngineState[K] | undefined);
@@ -162,3 +171,53 @@ export function useEngine<K extends keyof EngineState>(name: K): EngineState[K] 
 export function useCurrentId(): string | null | undefined {
   return useSyncExternalStore(subscribers.player, () => values.player?.id);
 }
+
+/** What `GlassView` shows: everything inside it. */
+export const GlassSource = requireNativeView<ViewProps>('ZmusicGlass', 'GlassSource');
+
+/** A pane that shows the nearest `GlassSource` behind it, blurred, bent at the edge and tinted. */
+export const GlassView = requireNativeView<ViewProps & { cornerRadius: number; tint: string; strength: number }>(
+  'ZmusicGlass',
+  'GlassView',
+);
+
+/** What the Spotify app plays. The position is the one at the time `at`. */
+export type SpotifyPlayer = {
+  uri: string;
+  title: string;
+  artist: string;
+  album: string | null;
+  /** Like `spotify:image:ab67…`. */
+  image: string | null;
+  durationMs: number;
+  isPlaying: boolean;
+  positionMs: number;
+  at: number;
+  canNext: boolean;
+  canPrevious: boolean;
+  canSeek: boolean;
+};
+
+/** Commands reject with one of the codes in `SpotifyProblem`. */
+export type SpotifyProblem = 'NOT_INSTALLED' | 'NOT_LOGGED_IN' | 'NOT_ALLOWED' | 'OFFLINE' | 'NO_ANSWER' | 'FAILED';
+
+declare class ZmusicSpotify extends NativeModule<{ player: (event: { value: SpotifyPlayer | null }) => void }> {
+  readonly packageName: string;
+  /** The SHA-1 of this build's signing certificate, as Spotify's site asks for it. */
+  readonly fingerprint: string;
+  isInstalled(): boolean;
+  setApp(clientId: string, redirectUri: string): void;
+  /** Shows what already plays, without asking for anything. */
+  watch(): void;
+  /** `uri` is a song, or with an `index` the album or playlist that holds it. */
+  play(uri: string, index: number | null): Promise<void>;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  next(): Promise<void>;
+  previous(): Promise<void>;
+  seek(ms: number): Promise<void>;
+  forget(): void;
+  copy(text: string): void;
+}
+
+export const spotifyRemote = requireNativeModule<ZmusicSpotify>('ZmusicSpotify');

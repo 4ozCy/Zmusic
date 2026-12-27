@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { Alert, ToastAndroid, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine } from 'zmusic-engine';
 
 import { ListRow } from '@/components/list-row';
+import { Sheet } from '@/components/sheet';
 import { Text } from '@/components/text';
 import { useTracksById } from '@/hooks/use-tracks-by-id';
 import { space } from '@/theme';
@@ -11,14 +11,15 @@ import { changeFile } from '@/utils/change-file';
 import { clock } from '@/utils/format';
 
 export function SongOptions({ id }: { id: string }) {
-  const insets = useSafeAreaInsets();
   const track = useTracksById().get(id);
   const player = useEngine('player');
   if (!track) {
     return (
-      <Text color="secondary" style={{ padding: space.xl, paddingBottom: insets.bottom + space.xl }}>
-        That song is no longer in the library.
-      </Text>
+      <Sheet>
+        <Text color="secondary" style={{ padding: space.edge, paddingTop: 0 }}>
+          That song is no longer in the library.
+        </Text>
+      </Sheet>
     );
   }
 
@@ -45,7 +46,7 @@ export function SongOptions({ id }: { id: string }) {
   };
 
   return (
-    <View style={{ paddingTop: space.xl, paddingBottom: insets.bottom + space.sm }}>
+    <Sheet>
       <View style={{ paddingHorizontal: space.edge, paddingBottom: space.md, gap: 2 }}>
         <Text variant="title" accessibilityRole="header" numberOfLines={3}>
           {track.title}
@@ -75,6 +76,6 @@ export function SongOptions({ id }: { id: string }) {
         onPress={() => router.replace({ pathname: '/rename/[id]', params: { id } })}
       />
       <ListRow icon="delete" title="Delete file" color="danger" onPress={confirmDelete} />
-    </View>
+    </Sheet>
   );
 }

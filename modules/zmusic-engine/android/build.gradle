@@ -24,6 +24,7 @@ android {
   defaultConfig {
     versionCode 1
     versionName "1.0.0"
+    consumerProguardFiles 'consumer-rules.pro'
   }
 }
 
@@ -36,6 +37,10 @@ dependencies {
   implementation 'androidx.room:room-runtime:2.8.5'
   implementation 'androidx.room:room-ktx:2.8.5'
   ksp 'androidx.room:room-compiler:2.8.5'
+
+  // Spotify's App Remote SDK. It isn't on Maven, so the file is here, with the Gson it needs.
+  implementation files('libs/spotify-app-remote-release-0.8.0.aar')
+  implementation 'com.google.code.gson:gson:2.11.0'
 
   testImplementation 'junit:junit:4.13.2'
 }

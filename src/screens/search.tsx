@@ -1,77 +1,44 @@
-import { useDeferredValue, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, ScrollView, TextInput, View } from 'react-native';
+import { useDeferredValue, useState } from 'react';
+import { FlatList, ScrollView } from 'react-native';
 import { engine, useEngine } from 'zmusic-engine';
 
+import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
-import { Icon } from '@/components/icon';
-import { IconButton } from '@/components/icon-button';
 import { Deck } from '@/components/key';
 import { NoMusic } from '@/components/no-music';
 import { Painted } from '@/components/painted';
 import { Press } from '@/components/press';
+import { SearchField } from '@/components/search-field';
 import { SongRow, useSongRowHeight } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
-import { fontFamily, radius, space, type, useTheme } from '@/theme';
+import { radius, space } from '@/theme';
 import { indexTracks, searchTracks, topArtists } from '@/utils/library';
 
 export function Search() {
-  const { colors } = useTheme();
   const tracks = useEngine('tracks') ?? [];
   const [query, setQuery] = useState('');
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
   // Typing stays quick in a big library: the results may trail the text by a frame or two.
   const searched = useDeferredValue(query).trim();
   const index = indexTracks(tracks);
   const results = searchTracks(index, searched);
   const ids = results.map((track) => track.id);
   const height = useSongRowHeight();
+  const bottom = useBottomSpace();
 
   return (
     <TabScreen>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginHorizontal: space.lg,
-          marginVertical: space.lg,
-          paddingLeft: space.lg,
-          borderRadius: radius.md,
-          backgroundColor: colors.pressed,
-        }}
-      >
-        <Icon name="search" color="secondary" />
-        <TextInput
-          ref={input}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Songs, artists or albums"
-          placeholderTextColor={colors.secondary}
-          accessibilityLabel="Search your library"
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          cursorColor={colors.accent}
-          selectionColor={colors.accent}
-          style={{ ...type.body, lineHeight: undefined, fontFamily, color: colors.text, flex: 1, minHeight: 56, paddingHorizontal: space.md }}
-        />
-        {query !== '' && (
-          <IconButton
-            icon="close"
-            label="Clear search"
-            color="secondary"
-            onPress={() => {
-              setQuery('');
-              input.current?.focus();
-            }}
-          />
-        )}
-      </View>
+      <SearchField
+        label="Search your library"
+        placeholder="Songs, artists or albums"
+        value={query}
+        onChange={setQuery}
+      />
       {tracks.length === 0 ? (
         <NoMusic />
       ) : searched === '' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
-          <Text variant="heading" accessibilityRole="header">
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bottom, gap: space.md }}>
+          <Text variant="heading" accessibilityRole="header" style={{ paddingHorizontal: space.sm }}>
             Artists with the most songs
           </Text>
           <Deck>
@@ -79,7 +46,7 @@ export function Search() {
               <Press key={artist} label={artist} onPress={() => setQuery(artist)}>
                 <Painted
                   name={artist}
-                  style={{ paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.sm }}
+                  style={{ paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.key }}
                 >
                   <Text variant="title" numberOfLines={1}>
                     {artist}
@@ -96,6 +63,7 @@ export function Search() {
           getItemLayout={(_, i) => ({ index: i, length: height, offset: i * height })}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: bottom }}
           ListEmptyComponent={
             <Empty title={`No match for “${searched}”`} body="Check the spelling, or try one word from the title." />
           }

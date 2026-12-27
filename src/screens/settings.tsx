@@ -1,9 +1,9 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ActivityIndicator, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine } from 'zmusic-engine';
 
+import { useBottomSpace } from '@/components/docked';
 import { Icon } from '@/components/icon';
 import { ListRow } from '@/components/list-row';
 import { SwitchRow } from '@/components/switch-row';
@@ -14,7 +14,6 @@ import { songs } from '@/utils/format';
 
 export function Settings() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const volumeShortcuts = useEngine('volumeShortcuts');
   const equalizer = useEngine('equalizer');
   const scan = useEngine('scan');
@@ -23,7 +22,7 @@ export function Settings() {
   const hasErrors = useSeriousErrors();
   const chevron = <Icon name="chevronRight" color="secondary" />;
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: useBottomSpace() }}>
       {update && update.status !== 'idle' && (
         <ListRow
           title={`Update to ${update.version}`}

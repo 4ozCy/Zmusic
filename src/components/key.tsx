@@ -1,10 +1,11 @@
 import { View, type AccessibilityState } from 'react-native';
 
+import { Glass } from '@/components/glass';
 import { Press } from '@/components/press';
 import { radius, space, touch, useTheme } from '@/theme';
 
-/** The space between keys. */
-export const SEAM = 4;
+/** The space between keys, and around them. */
+const SEAM = 6;
 
 type KeyProps = {
   label: string;
@@ -16,11 +17,12 @@ type KeyProps = {
   flex?: number;
   height?: number;
   cornerRadius?: number;
+  disabled?: boolean;
   children: React.ReactNode;
 };
 
 /** One key of a `Deck`. */
-export function Key({ label, onPress, state, tone = 'plain', flex = 1, height = touch, cornerRadius = radius.sm, children }: KeyProps) {
+export function Key({ label, onPress, state, tone = 'plain', flex = 1, height = touch, cornerRadius = radius.key, disabled, children }: KeyProps) {
   const { colors } = useTheme();
   return (
     <View style={{ flex }}>
@@ -28,6 +30,7 @@ export function Key({ label, onPress, state, tone = 'plain', flex = 1, height = 
         label={label}
         onPress={onPress}
         state={state}
+        disabled={disabled}
         fill
         style={{
           minHeight: height,
@@ -37,7 +40,7 @@ export function Key({ label, onPress, state, tone = 'plain', flex = 1, height = 
           gap: space.sm,
           padding: space.sm,
           borderRadius: cornerRadius,
-          backgroundColor: { plain: colors.pressed, lit: colors.line, solid: colors.accent }[tone],
+          backgroundColor: { plain: 'transparent', lit: colors.pressed, solid: colors.accent }[tone],
         }}
       >
         {children}
@@ -46,9 +49,13 @@ export function Key({ label, onPress, state, tone = 'plain', flex = 1, height = 
   );
 }
 
-/** Rows of keys set close together, with round corners only on the outside. */
+/** Rows of keys on one pane of glass. */
 export function Deck({ children }: { children: React.ReactNode }) {
-  return <View style={{ gap: SEAM, borderRadius: radius.lg, overflow: 'hidden' }}>{children}</View>;
+  return (
+    <Glass cornerRadius={radius.deck} style={{ gap: SEAM, padding: SEAM }}>
+      {children}
+    </Glass>
+  );
 }
 
 export function KeyRow({ children }: { children: React.ReactNode }) {

@@ -4,12 +4,12 @@ import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-
 import Animated from 'react-native-reanimated';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
+import { useBottomSpace } from '@/components/docked';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
 import { ListRow } from '@/components/list-row';
 import { NoMusic } from '@/components/no-music';
-import { Painted } from '@/components/painted';
 import { SongRow } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
@@ -29,7 +29,7 @@ export function Home() {
   const today = useToday();
   return (
     <TabScreen>
-      <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: useBottomSpace() }}>
         {!tracks ? (
           <>
             <Heading title={dailyMix([], today).name} />
@@ -55,7 +55,7 @@ function Heading({ title, detail }: { title: string; detail?: string }) {
   const { colors } = useTheme();
   const hasErrors = useSeriousErrors();
   return (
-    <View style={{ flexDirection: 'row', paddingLeft: space.edge, paddingRight: space.xs, paddingTop: space.lg }}>
+    <View style={{ flexDirection: 'row', paddingLeft: space.edge, paddingRight: space.md, paddingTop: space.md }}>
       <View style={{ flex: 1, gap: space.xs }}>
         <Text variant="poster" accessibilityRole="header" style={overhang(type.poster.fontSize)}>
           {title}
@@ -64,6 +64,7 @@ function Heading({ title, detail }: { title: string; detail?: string }) {
       </View>
       <View>
         <IconButton
+          glass
           icon="settings"
           label={hasErrors ? 'Settings. The bug log has new errors.' : 'Settings'}
           onPress={() => router.push('/settings')}
@@ -98,9 +99,9 @@ function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
   );
   return (
     <View style={{ gap: space.lg }}>
-      <Painted name={mix.name} style={{ marginHorizontal: space.sm, marginTop: space.sm, borderRadius: radius.lg }}>
+      <View>
         <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
-        <View style={{ padding: space.sm, paddingTop: space.xl }}>
+        <View style={{ padding: space.md, paddingTop: space.xl }}>
           <Deck>
             <KeyRow>
               <Key label="Play mix" tone="solid" height={64} onPress={() => engine.play(ids, 0, false)}>
@@ -126,7 +127,7 @@ function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
             </KeyRow>
           </Deck>
         </View>
-      </Painted>
+      </View>
       <View>
         {mix.tracks.slice(0, PREVIEW).map(row)}
         {expanded && (
