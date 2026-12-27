@@ -46,17 +46,20 @@ class PlaybackService : MediaSessionService() {
 
         val container = AppContainer.instance
         val equalizerStore = container.equalizer
-        // Same renderers as default, plus the equalizer.
+        // Same renderers as default, plus the equalizer and the levels the record moves to.
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
-            ): AudioSink = DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(enableFloatOutput)
-                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf<AudioProcessor>(EqualizerAudioProcessor { equalizerStore.settings.value }))
-                .build()
+            ): AudioSink {
+                val sink = DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf<AudioProcessor>(EqualizerAudioProcessor { equalizerStore.settings.value }))
+                    .build()
+                return ListeningSink(sink, SoundLevels.shared)
+            }
         }
 
         val player = ExoPlayer.Builder(this, renderers)

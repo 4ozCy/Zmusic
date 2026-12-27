@@ -1,12 +1,12 @@
 import { useTabTrigger } from 'expo-router/ui';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Glass } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { Text } from '@/components/text';
-import { radius, space, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 
 export const tabs = [
   { name: 'index', href: '/', title: 'Home', icon: 'home' },

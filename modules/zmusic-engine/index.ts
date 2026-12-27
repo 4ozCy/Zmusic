@@ -173,7 +173,19 @@ export const GlassView = requireNativeView<ViewProps & { cornerRadius: number; t
   'GlassView',
 );
 
-/** A record that turns while `playing`, with its child as the label. `disc` is its diameter. */
-export const RecordView = requireNativeView<
-  ViewProps & { disc: number; vinyl: string; ring: string; playing: boolean }
->('ZmusicGlass', 'RecordView');
+type RecordViewProps = ViewProps & {
+  /** The diameter. */
+  disc: number;
+  vinyl: string;
+  ring: string;
+  halo: string;
+  playing: boolean;
+  /** From 0 to 1: a ring around the disc shows it. */
+  progress?: number;
+  /** Lets a finger turn the record. `onWind` says how far so far, clockwise, and when the finger lifts. */
+  windable?: boolean;
+  onWind?: (event: { nativeEvent: { turns: number; done: boolean } }) => void;
+};
+
+/** A record that turns while `playing`, with its child as the label. With room around it, it moves to the music. */
+export const RecordView = requireNativeView<RecordViewProps>('ZmusicGlass', 'RecordView');

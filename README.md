@@ -24,8 +24,11 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - The controls are panes of glass over your music. On Android 13 and newer they blur what's behind them and bend it at the edge. Android 12 blurs it. Older versions get panes that are close to solid.
 - Two large discs sit behind each screen, in the colors of the artist who is playing. Zmusic has eight sets of colors, picks one by a hash of the name, and makes a light and a dark version of each.
 - Covers come from your files. A song without one gets the first letter of its artist, on a square in lists and on the label of the record.
-- The record and its rings are a native view, so they turn without work for JavaScript. The arm comes down to play and lifts for a pause.
-- Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song. If your phone asks for less motion, songs change in place and the record stands still.
+- The record is a native view, so it turns without work for JavaScript. The arm comes down to play, moves in with the song and lifts for a pause.
+- The halo and sparks around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
+- Turn the record with a finger to move through the song, 15 seconds per turn.
+- Tap the now playing bar and its small record grows into the player's.
+- Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song, and a wave of color runs over them. If your phone asks for less motion, songs change in place and the record stands still.
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
 - Switches and the equalizer's sliders are native Jetpack Compose controls from `@expo/ui`.
 - Type sizes and spacing live in `src/theme.ts`, colors in `src/utils/palette.ts`. A test checks that text stays readable on the glass.

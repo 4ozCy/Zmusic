@@ -23,7 +23,11 @@ class GlassModule : Module() {
             Prop("disc") { view: RecordView, dp: Float -> view.disc = dp }
             Prop("vinyl") { view: RecordView, color: Color -> view.vinyl = color.toArgb() }
             Prop("ring") { view: RecordView, color: Color -> view.ring = color.toArgb() }
+            Prop("halo") { view: RecordView, color: Color -> view.halo = color.toArgb() }
             Prop("playing") { view: RecordView, playing: Boolean -> view.playing = playing }
+            Prop("progress") { view: RecordView, progress: Float -> view.progress = progress }
+            Prop("windable") { view: RecordView, windable: Boolean -> view.windable = windable }
+            Events("onWind")
             OnViewDidUpdateProps { view: RecordView -> view.update() }
         }
     }

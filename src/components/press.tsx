@@ -7,6 +7,7 @@ import { duration, easeOut, spring } from '@/motion';
 type Props = {
   label: string;
   onPress: () => void;
+  onLongPress?: () => void;
   state?: AccessibilityState;
   disabled?: boolean;
   hitSlop?: number;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 /** A button that gives a little under the finger. List rows ripple instead. */
-export function Press({ label, onPress, state, disabled, hitSlop, fill, style, children }: Props) {
+export function Press({ label, onPress, onLongPress, state, disabled, hitSlop, fill, style, children }: Props) {
   const [pressed, setPressed] = useState(false);
   const reducedMotion = useReducedMotion();
   return (
@@ -29,6 +30,7 @@ export function Press({ label, onPress, state, disabled, hitSlop, fill, style, c
       hitSlop={hitSlop}
       style={fill && { flexGrow: 1 }}
       onPress={onPress}
+      onLongPress={onLongPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
     >

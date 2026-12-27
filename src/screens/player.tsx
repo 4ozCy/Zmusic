@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PixelRatio, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,6 @@ import { useMotion } from '@/motion';
 import { overhang, radius, space, touch } from '@/theme';
 import { posterSize } from '@/utils/format';
 
-const getPosition = () => engine.getPosition();
 const seek = (ms: number) => engine.seek(ms);
 
 export function Player() {
@@ -41,7 +40,9 @@ export function Player() {
     );
   }
 
-  const column = (landscape ? width / 2 : width) - 2 * space.edge;
+  // In landscape the deck's own padding takes a little from each half.
+  const inside = width - insets.left - insets.right;
+  const column = (landscape ? inside / 2 - space.md : inside) - 2 * space.edge;
   // What the bars above and below, and in portrait the deck, leave for the song.
   const room = height - (landscape ? 130 : 330);
   return (
@@ -54,14 +55,13 @@ export function Player() {
         paddingRight: insets.right,
       }}
     >
-      <Aura />
+      <Aura source={0.3} />
       <TopBar player={player} />
-      <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
+      {/* New for each orientation: after a turn, Android kept the sizes from before. */}
+      <View key={String(landscape)} style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
         <View style={{ flex: 1 }}>
           <LayoutAnimationConfig skipEntering>
-            <Rise order={1} style={{ flexShrink: 1 }}>
-              <Song player={player} landscape={landscape} width={column} room={room - insets.top - insets.bottom} />
-            </Rise>
+            <Song player={player} landscape={landscape} width={column} room={room - insets.top - insets.bottom} />
           </LayoutAnimationConfig>
           <UpNext player={player} />
         </View>
@@ -86,7 +86,7 @@ type SongProps = { player: PlayerState; landscape: boolean; width: number; room:
 /** The next record rolls in from the right, and from the left when you go back. */
 function Song({ player, landscape, width, room }: SongProps) {
   const { fontScale } = useWindowDimensions();
-  const { dropIn, leave, riseIn } = useMotion();
+  const { arrive, leave } = useMotion();
   const [seen, setSeen] = useState({ player, forward: true });
   if (seen.player !== player) {
     const before = seen.player;
@@ -94,12 +94,18 @@ function Song({ player, landscape, width, room }: SongProps) {
     const wentBack = player.upNext[0]?.id === before.id && before.upNext[0]?.id !== player.id;
     setSeen({ player, forward: before.id === player.id ? seen.forward : !wentBack });
   }
+  // The record comes from the bar below. After that, a long title scrolls and stays off the next songs.
+  const [flying, setFlying] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setFlying(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
   const table = PixelRatio.roundToNearestPixel(landscape ? Math.min(width * 0.46, room * 0.8) : Math.min(width, room * 0.64));
   // What the artist, the album and the next song don't need.
   const left = room - (landscape ? 0 : table) - 130 * fontScale;
   return (
     <ScrollView
-      style={{ flexGrow: 0 }}
+      style={{ flexGrow: 0, overflow: flying ? 'visible' : 'hidden' }}
       contentContainerStyle={{
         flexDirection: landscape ? 'row' : 'column',
         alignItems: 'center',
@@ -109,24 +115,29 @@ function Song({ player, landscape, width, room }: SongProps) {
       }}
     >
       <Turntable player={player} room={table} forward={seen.forward} />
-      <Animated.View
-        key={player.id}
-        entering={seen.forward ? riseIn : dropIn}
-        exiting={leave}
+      <Rise
+        order={1}
         style={{ alignSelf: 'stretch', flexShrink: landscape ? 1 : 0, justifyContent: 'center', gap: space.xs }}
       >
-        <Title
-          title={player.title}
-          width={(landscape ? width - table - space.xl : width) / fontScale}
-          height={left / fontScale}
-        />
-        <Text variant="heading" selectable>
-          {player.artist}
-        </Text>
-        <Text color="secondary" selectable>
-          {player.album}
-        </Text>
-      </Animated.View>
+        {[
+          <Title
+            key="title"
+            title={player.title}
+            width={(landscape ? width - table - space.xl : width) / fontScale}
+            height={left / fontScale}
+          />,
+          <Text key="artist" variant="heading" selectable>
+            {player.artist}
+          </Text>,
+          <Text key="album" color="secondary" selectable>
+            {player.album}
+          </Text>,
+        ].map((line, step) => (
+          <Animated.View key={`${player.id} ${line.key}`} entering={arrive?.(seen.forward ? 1 : -1, step)} exiting={leave}>
+            {line}
+          </Animated.View>
+        ))}
+      </Rise>
     </ScrollView>
   );
 }
@@ -190,7 +201,7 @@ function Transport({ player }: { player: PlayerState }) {
   const repeat = { off: 'Repeat off', one: 'Repeat one', all: 'Repeat all' }[repeatMode];
   return (
     <Deck>
-      <Scrubber id={id} durationMs={durationMs} isPlaying={isPlaying} getPosition={getPosition} onSeek={seek} />
+      <Scrubber id={id} durationMs={durationMs} isPlaying={isPlaying} onSeek={seek} />
       <KeyRow>
         <Key label="Previous song" height={84} onPress={() => engine.previous()}>
           <Icon name="previous" size={44} />

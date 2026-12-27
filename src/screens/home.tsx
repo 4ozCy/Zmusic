@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
@@ -11,6 +11,7 @@ import { Deck, Key, KeyRow } from '@/components/key';
 import { ListRow } from '@/components/list-row';
 import { NoMusic } from '@/components/no-music';
 import { Rise } from '@/components/rise';
+import { SongCard } from '@/components/song-card';
 import { SongRow } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
@@ -22,7 +23,6 @@ import { duration, songs } from '@/utils/format';
 import { dailyMix, recentlyAdded } from '@/utils/library';
 
 const PREVIEW = 6;
-const PER_COLUMN = 3;
 
 export function Home() {
   const { colors } = useTheme();
@@ -161,24 +161,21 @@ function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
 
 function Recent({ tracks }: { tracks: Track[] }) {
   const { reflow } = useMotion();
-  const { width } = useWindowDimensions();
   const ids = tracks.map((track) => track.id);
-  const column = Math.min(width * 0.82, 380);
-  const columns = Array.from({ length: Math.ceil(tracks.length / PER_COLUMN) }, (_, c) => c * PER_COLUMN);
   return (
-    <Animated.View layout={reflow} style={{ paddingTop: space.xl, gap: space.xs }}>
+    <Animated.View layout={reflow} style={{ paddingTop: space.xl, gap: space.md }}>
       <Text variant="title" accessibilityRole="header" style={{ paddingHorizontal: space.edge }}>
         Recently added
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={column} decelerationRate="fast">
-        {columns.map((start) => (
-          <View key={start} style={{ width: column }}>
-            {tracks.slice(start, start + PER_COLUMN).map((track, i) => (
-              <SongRow key={track.id} track={track} onPress={() => engine.play(ids, start + i, false)} />
-            ))}
-          </View>
-        ))}
-      </ScrollView>
+      <FlatList
+        horizontal
+        data={tracks}
+        keyExtractor={(track) => track.id}
+        renderItem={({ item, index }) => <SongCard track={item} onPress={() => engine.play(ids, index, false)} />}
+        initialNumToRender={3}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: space.edge }}
+      />
     </Animated.View>
   );
 }

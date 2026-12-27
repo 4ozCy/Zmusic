@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/text';
+import { usePosition } from '@/hooks/use-position';
 import { radius, space, useTheme, type ColorName } from '@/theme';
 import { clock } from '@/utils/format';
 
@@ -14,41 +15,21 @@ type Props = {
   id: string;
   durationMs: number;
   isPlaying: boolean;
-  getPosition: () => Promise<number>;
   /** Left out when the song can't be moved. */
   onSeek?: (ms: number) => void;
 };
 
 /** The top key of the player's deck. It fills as the song plays, and you drag it to seek. */
-export function Scrubber({ id, durationMs, isPlaying, getPosition, onSeek }: Props) {
+export function Scrubber({ id, durationMs, isPlaying, onSeek }: Props) {
   const { colors } = useTheme();
-  const [position, setPosition] = useState(0);
+  const [position, setPosition] = usePosition(id, isPlaying);
   /** Where the finger is. The song keeps playing from its old place until the finger lifts. */
   const [dragged, setDragged] = useState<number | null>(null);
   const [song, setSong] = useState(id);
   if (song !== id) {
     setSong(id);
-    setPosition(0);
     setDragged(null);
   }
-
-  useEffect(() => {
-    let mounted = true;
-    let timer: ReturnType<typeof setTimeout>;
-    // Each read waits for the last one, so they can't pile up on a slow phone.
-    const read = async () => {
-      const ms = await getPosition();
-      if (!mounted) return;
-      setPosition(ms);
-      // Paused, the position only moves by a seek from outside (a headset, the notification).
-      timer = setTimeout(read, isPlaying ? 500 : 1000);
-    };
-    read();
-    return () => {
-      mounted = false;
-      clearTimeout(timer);
-    };
-  }, [id, isPlaying, getPosition]);
 
   const length = Math.max(durationMs, 1);
   const width = useSharedValue(0);

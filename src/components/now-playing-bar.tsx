@@ -1,14 +1,17 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, View, type HostInstance } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { engine, useEngine, type Player } from 'zmusic-engine';
 
+import { takeOff } from '@/components/flight';
 import { Glass } from '@/components/glass';
 import { IconButton } from '@/components/icon-button';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Text } from '@/components/text';
+import { usePosition } from '@/hooks/use-position';
 import { useMotion } from '@/motion';
 import { space, touch } from '@/theme';
 
@@ -23,28 +26,34 @@ export function NowPlayingBar() {
 
 function Bar({ player }: { player: Player }) {
   const { id, title, artist, isPlaying } = player;
-  const { leave, riseIn } = useMotion();
+  const { arrive, leave } = useMotion();
+  const record = useRef<HostInstance>(null);
   return (
     <Glass
       thick
       cornerRadius={32}
-      entering={riseIn}
+      entering={arrive?.(1)}
       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: space.sm, paddingRight: space.sm }}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Now playing: ${title}, ${artist}`}
         accessibilityHint="Opens the player"
-        onPress={() => router.push('/player')}
+        onPress={() => {
+          takeOff(record.current);
+          router.push('/player');
+        }}
         style={{ flex: 1, minHeight: 64, justifyContent: 'center', overflow: 'hidden' }}
       >
         <Animated.View
           key={id}
-          entering={riseIn}
+          entering={arrive?.(1)}
           exiting={leave}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
         >
-          <Record song={player} size={touch} spinning={isPlaying} />
+          <View ref={record} collapsable={false}>
+            <SpinningCover player={player} />
+          </View>
           <View style={{ flex: 1 }}>
             <Text variant="label" numberOfLines={1}>
               {title}
@@ -64,5 +73,20 @@ function Bar({ player }: { player: Player }) {
       </Press>
       <IconButton icon="next" label="Next song" size={28} onPress={() => engine.next()} />
     </Glass>
+  );
+}
+
+/** On its own, so the time doesn't render the whole bar. */
+function SpinningCover({ player }: { player: Player }) {
+  const { id, durationMs, isPlaying } = player;
+  const [position] = usePosition(id, isPlaying);
+  return (
+    <Record
+      song={player}
+      size={touch - 8}
+      room={touch}
+      spinning={isPlaying}
+      progress={Math.min(1, position / Math.max(durationMs, 1))}
+    />
   );
 }

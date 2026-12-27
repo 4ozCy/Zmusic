@@ -22,7 +22,8 @@ export default function TabsLayout() {
           </View>
         }
       >
-        <TabSlot />
+        {/* Detached, a tab goes blank before the next screen covers it. */}
+        <TabSlot detachInactiveScreens={false} />
       </Docked>
       <TabList style={{ display: 'none' }}>
         {tabs.map(({ name, href }) => (

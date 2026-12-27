@@ -3,7 +3,6 @@ import {
   Easing,
   FadeIn,
   FadeInDown,
-  FadeInUp,
   FadeOut,
   LinearTransition,
   useReducedMotion,
@@ -19,7 +18,8 @@ export const easeOut = cubicBezier(...curve);
 export const easeInOut = cubicBezier(0.77, 0, 0.175, 1);
 /** Goes past its end and comes back. */
 export const spring = cubicBezier(0.34, 1.7, 0.5, 1);
-const settle = Easing.bezier(...curve);
+/** `easeOut` for `withTiming`. */
+export const settle = Easing.bezier(...curve);
 
 const PRESS = 120;
 const STATE = 200;
@@ -32,14 +32,12 @@ export const duration = { press: PRESS, state: STATE, move: MOVE, arm: 620 } as 
 const moving = {
   appear: FadeIn.duration(STATE).easing(settle),
   leave: FadeOut.duration(CLEAR),
-  riseIn: FadeInDown.duration(MOVE)
-    .delay(CLEAR)
-    .easing(settle)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: 28 }] }),
-  dropIn: FadeInUp.duration(MOVE)
-    .delay(CLEAR)
-    .easing(settle)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: -28 }] }),
+  /** Text comes from below (1) or above (-1). `step` staggers its lines. */
+  arrive: (side: number, step = 0) =>
+    FadeInDown.duration(MOVE + step * 60)
+      .delay(CLEAR + step * 70)
+      .easing(settle)
+      .withInitialValues({ opacity: 0, transform: [{ translateY: side * (28 + step * 10) }] }),
   /** A record rolls in from the right (1) or the left (-1). */
   rollIn: (side: number) => (values: { windowWidth: number }) => {
     'worklet';

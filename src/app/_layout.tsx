@@ -75,8 +75,10 @@ function App() {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         {access === 'granted' ? (
           <>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="player" options={{ animation: 'slide_from_bottom' }} />
+            <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
+              {/* Its record flies in from the bar, so the rest only fades. */}
+              <Stack.Screen name="player" options={{ animation: 'fade' }} />
+              <Stack.Screen name="queue" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="song/[id]" options={sheet} />
               <Stack.Screen name="sleep" options={sheet} />
               <Stack.Screen name="update" options={sheet} />
