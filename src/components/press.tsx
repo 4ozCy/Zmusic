@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, type AccessibilityState, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
-import { duration, easeOut } from '@/motion';
+import { duration, easeOut, spring } from '@/motion';
 
 type Props = {
   label: string;
@@ -38,10 +38,10 @@ export function Press({ label, onPress, state, disabled, hitSlop, fill, style, c
           style,
           {
             opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
-            transform: [{ scale: pressed && !reducedMotion ? 0.97 : 1 }],
+            transform: [{ scale: pressed && !reducedMotion ? 0.92 : 1 }],
             transitionProperty: ['transform', 'opacity', 'borderRadius', 'backgroundColor'],
-            transitionDuration: [duration.press, duration.press, duration.state, duration.move],
-            transitionTimingFunction: easeOut,
+            transitionDuration: [pressed ? duration.press : duration.move, duration.press, duration.state, duration.move],
+            transitionTimingFunction: [pressed ? easeOut : spring, easeOut, easeOut, easeOut],
           },
         ]}
       >

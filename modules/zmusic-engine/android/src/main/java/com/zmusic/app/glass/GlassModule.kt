@@ -17,5 +17,14 @@ class GlassModule : Module() {
             Prop("strength") { view: GlassView, strength: Float -> view.strength = strength }
             OnViewDidUpdateProps { view: GlassView -> view.invalidate() }
         }
+
+        View(RecordView::class) {
+            Name("RecordView")
+            Prop("disc") { view: RecordView, dp: Float -> view.disc = dp }
+            Prop("vinyl") { view: RecordView, color: Color -> view.vinyl = color.toArgb() }
+            Prop("ring") { view: RecordView, color: Color -> view.ring = color.toArgb() }
+            Prop("playing") { view: RecordView, playing: Boolean -> view.playing = playing }
+            OnViewDidUpdateProps { view: RecordView -> view.update() }
+        }
     }
 }

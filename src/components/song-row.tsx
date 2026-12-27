@@ -6,7 +6,6 @@ import { IconButton } from '@/components/icon-button';
 import { Sleeve } from '@/components/sleeve';
 import { Text } from '@/components/text';
 import { radius, space, type, useTheme } from '@/theme';
-import { signature } from '@/utils/library';
 
 /** Fixed for a given text size, so long lists can jump to a song without measuring rows. */
 export function useSongRowHeight(): number {
@@ -15,8 +14,7 @@ export function useSongRowHeight(): number {
 }
 
 type SongLineProps = {
-  title: string;
-  artist: string;
+  song: Pick<Track, 'id' | 'title' | 'artist'>;
   isCurrent: boolean;
   onPress: () => void;
   onLongPress?: () => void;
@@ -24,8 +22,9 @@ type SongLineProps = {
   children: React.ReactNode;
 };
 
-export function SongLine({ title, artist, isCurrent, onPress, onLongPress, children }: SongLineProps) {
+export function SongLine({ song, isCurrent, onPress, onLongPress, children }: SongLineProps) {
   const { colors } = useTheme();
+  const { title, artist } = song;
   const height = useSongRowHeight();
   return (
     // The wrapper rounds off the ripple, which ignores the row's own corners.
@@ -46,7 +45,7 @@ export function SongLine({ title, artist, isCurrent, onPress, onLongPress, child
           backgroundColor: isCurrent ? colors.pressed : undefined,
         }}
       >
-        <Sleeve name={signature({ title, artist })} isCurrent={isCurrent} />
+        <Sleeve song={song} isCurrent={isCurrent} />
         <View style={{ flex: 1 }}>
           <Text variant="label" numberOfLines={1}>
             {title}
@@ -65,8 +64,7 @@ export function SongRow({ track, onPress }: { track: Track; onPress: () => void 
   const openOptions = () => router.push({ pathname: '/song/[id]', params: { id: track.id } });
   return (
     <SongLine
-      title={track.title}
-      artist={track.artist}
+      song={track}
       isCurrent={useCurrentId() === track.id}
       onPress={onPress}
       onLongPress={openOptions}

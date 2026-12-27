@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Player as PlayerState } from 'zmusic-engine';
@@ -12,6 +12,8 @@ import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
+import { Turntable } from '@/components/record';
+import { Rise } from '@/components/rise';
 import { Scrubber } from '@/components/scrubber';
 import { Text } from '@/components/text';
 import { UpNext } from '@/components/up-next';
@@ -24,7 +26,7 @@ const getPosition = () => engine.getPosition();
 const seek = (ms: number) => engine.seek(ms);
 
 export function Player() {
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const player = useEngine('player');
   const landscape = width > height;
@@ -57,7 +59,9 @@ export function Player() {
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
         <View style={{ flex: 1 }}>
           <LayoutAnimationConfig skipEntering>
-            <Song player={player} width={column / fontScale} height={room / fontScale} />
+            <Rise order={1} style={{ flexShrink: 1 }}>
+              <Song player={player} landscape={landscape} width={column} room={room - insets.top - insets.bottom} />
+            </Rise>
           </LayoutAnimationConfig>
           <UpNext player={player} />
         </View>
@@ -77,8 +81,11 @@ export function Player() {
   );
 }
 
-/** The next song rises from the list below. Going back, the earlier one drops in from above. */
-function Song({ player, width, height }: { player: PlayerState; width: number; height: number }) {
+type SongProps = { player: PlayerState; landscape: boolean; width: number; room: number };
+
+/** The next record rolls in from the right, and from the left when you go back. */
+function Song({ player, landscape, width, room }: SongProps) {
+  const { fontScale } = useWindowDimensions();
   const { dropIn, leave, riseIn } = useMotion();
   const [seen, setSeen] = useState({ player, forward: true });
   if (seen.player !== player) {
@@ -87,19 +94,33 @@ function Song({ player, width, height }: { player: PlayerState; width: number; h
     const wentBack = player.upNext[0]?.id === before.id && before.upNext[0]?.id !== player.id;
     setSeen({ player, forward: before.id === player.id ? seen.forward : !wentBack });
   }
+  const table = PixelRatio.roundToNearestPixel(landscape ? Math.min(width * 0.46, room * 0.8) : Math.min(width, room * 0.64));
+  // What the artist, the album and the next song don't need.
+  const left = room - (landscape ? 0 : table) - 130 * fontScale;
   return (
     <ScrollView
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: space.edge, paddingVertical: space.md }}
+      contentContainerStyle={{
+        flexDirection: landscape ? 'row' : 'column',
+        alignItems: 'center',
+        gap: landscape ? space.xl : space.sm,
+        paddingHorizontal: space.edge,
+        paddingBottom: space.sm,
+      }}
     >
+      <Turntable player={player} room={table} forward={seen.forward} />
       <Animated.View
         key={player.id}
         entering={seen.forward ? riseIn : dropIn}
         exiting={leave}
-        style={{ gap: space.md }}
+        style={{ alignSelf: 'stretch', flexShrink: landscape ? 1 : 0, justifyContent: 'center', gap: space.xs }}
       >
-        <Title title={player.title} width={width} height={height} />
-        <Text variant="heading" color="secondary" selectable>
+        <Title
+          title={player.title}
+          width={(landscape ? width - table - space.xl : width) / fontScale}
+          height={left / fontScale}
+        />
+        <Text variant="heading" selectable>
           {player.artist}
         </Text>
         <Text color="secondary" selectable>
@@ -147,14 +168,14 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
   );
 }
 
-/** The title is the artwork: as large as its longest word, its length and the space for it allow. */
+/** As large as its longest word, its length and the space for it allow. */
 function Title({ title, width, height }: { title: string; width: number; height: number }) {
-  // A third of the room goes to the artist, the album and the next song, and never less than they need.
-  const size = posterSize(title, width, Math.min(height * 0.66, height - 100));
+  const size = Math.min(posterSize(title, width, height), 72);
   return (
     <Text
       variant="poster"
-      selectable
+      // A very long title gives way to the artist. Not selectable: Android then cuts it without an ellipsis.
+      numberOfLines={Math.max(2, Math.floor(height / size))}
       accessibilityRole="header"
       style={{ fontSize: size, lineHeight: size, letterSpacing: -size / 100, ...overhang(size) }}
     >

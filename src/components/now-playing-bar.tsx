@@ -7,11 +7,10 @@ import { Glass } from '@/components/glass';
 import { IconButton } from '@/components/icon-button';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
-import { Sleeve } from '@/components/sleeve';
+import { Record } from '@/components/record';
 import { Text } from '@/components/text';
 import { useMotion } from '@/motion';
 import { space, touch } from '@/theme';
-import { signature } from '@/utils/library';
 
 /** What plays now or played last. */
 export function NowPlayingBar() {
@@ -45,7 +44,7 @@ function Bar({ player }: { player: Player }) {
           exiting={leave}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
         >
-          <Sleeve name={signature(player)} isCurrent={false} />
+          <Record song={player} size={touch} spinning={isPlaying} />
           <View style={{ flex: 1 }}>
             <Text variant="label" numberOfLines={1}>
               {title}

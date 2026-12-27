@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import { useColorScheme, type TextStyle } from 'react-native';
+import { PixelRatio, useColorScheme, type TextStyle } from 'react-native';
 
 import { hash } from '@/utils/library';
 import { palettes, type Palette } from '@/utils/palette';
@@ -49,5 +49,7 @@ export const type = {
 
 /** Poster lines sit closer than the letters and their accents are tall, and Android cuts off what leaves the text's box. */
 export function overhang(fontSize: number) {
-  return { padding: fontSize / 4, margin: -fontSize / 4 };
+  // Whole pixels: with a rounding error Android takes the text for scrolled and clips it at the padding.
+  const room = PixelRatio.roundToNearestPixel(fontSize / 4);
+  return { padding: room, margin: -room };
 }

@@ -10,6 +10,7 @@ import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
 import { ListRow } from '@/components/list-row';
 import { NoMusic } from '@/components/no-music';
+import { Rise } from '@/components/rise';
 import { SongRow } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
@@ -100,36 +101,44 @@ function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
   return (
     <View style={{ gap: space.lg }}>
       <View>
-        <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
-        <View style={{ padding: space.md, paddingTop: space.xl }}>
-          <Deck>
-            <KeyRow>
-              <Key label="Play mix" tone="solid" height={64} onPress={() => engine.play(ids, 0, false)}>
-                <Icon name="play" size={32} color="onAccent" />
-                <Text variant="key" color="onAccent">
-                  Play
-                </Text>
-              </Key>
-              <Key
-                label="Shuffle all"
-                height={64}
-                onPress={() =>
-                  engine.play(
-                    tracks.map((track) => track.id),
-                    Math.floor(Math.random() * tracks.length),
-                    true,
-                  )
-                }
-              >
-                <Icon name="shuffle" />
-                <Text variant="key">Shuffle all</Text>
-              </Key>
-            </KeyRow>
-          </Deck>
-        </View>
+        <Rise order={0}>
+          <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
+        </Rise>
+        <Rise order={1}>
+          <View style={{ padding: space.md, paddingTop: space.xl }}>
+            <Deck>
+              <KeyRow>
+                <Key label="Play mix" tone="solid" height={64} onPress={() => engine.play(ids, 0, false)}>
+                  <Icon name="play" size={32} color="onAccent" />
+                  <Text variant="key" color="onAccent">
+                    Play
+                  </Text>
+                </Key>
+                <Key
+                  label="Shuffle all"
+                  height={64}
+                  onPress={() =>
+                    engine.play(
+                      tracks.map((track) => track.id),
+                      Math.floor(Math.random() * tracks.length),
+                      true,
+                    )
+                  }
+                >
+                  <Icon name="shuffle" />
+                  <Text variant="key">Shuffle all</Text>
+                </Key>
+              </KeyRow>
+            </Deck>
+          </View>
+        </Rise>
       </View>
       <View>
-        {mix.tracks.slice(0, PREVIEW).map(row)}
+        {mix.tracks.slice(0, PREVIEW).map((track, i) => (
+          <Rise key={track.id} order={2 + i}>
+            {row(track, i)}
+          </Rise>
+        ))}
         {expanded && (
           <Animated.View entering={appear} exiting={leave}>
             {mix.tracks.slice(PREVIEW).map((track, i) => row(track, PREVIEW + i))}

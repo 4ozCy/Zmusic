@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** No artwork on purpose: the app is cover-free by design. */
+/** No artwork: covers show in the app only, not in the notification. */
 fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
     .setMediaId(mediaStoreId.toString())
     .setUri(uri)

@@ -11,20 +11,21 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 - **Home:** a 25-song mix that changes each day, shuffle for the whole library, and the 15 newest songs.
 - **Library:** your songs from A to Z, with a letter rail on the right edge.
 - **Search:** titles, artists and albums. "beyonce" finds "Beyoncé".
-- **Player:** the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
+- **Player:** a record that turns while the music plays, with the song's cover as its label, the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
 - **Equalizer:** ten bands from 31 Hz to 16 kHz, eleven presets, bass boost and preamp. The engine filters the audio itself, so the bands are the same on each phone.
 - **Bluetooth volume shortcuts:** press volume up twice for the next song, down twice for the previous one, or up three times to play or pause. The phone's own volume buttons count too. You can turn this off in Settings.
 - **Bug log:** crashes, playback errors and scan failures, stored on your phone. Open it from Settings.
 
-Zmusic has no playlists, favorites, album art or lyrics. With shuffle on, "Play next" adds the song to the shuffle, so it can play later than the next one.
+Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds the song to the shuffle, so it can play later than the next one.
 
 ## Design
 
 - The controls are panes of glass over your music. On Android 13 and newer they blur what's behind them and bend it at the edge. Android 12 blurs it. Older versions get panes that are close to solid.
 - Two large discs sit behind each screen, in the colors of the artist who is playing. Zmusic has eight sets of colors, picks one by a hash of the name, and makes a light and a dark version of each.
-- The app draws type instead of artwork. The player sets the song title as large as it fits.
-- Skip a song and the next title rises out of the list below it. If your phone asks for less motion, titles change in place.
+- Covers come from your files. A song without one gets the first letter of its artist, on a square in lists and on the label of the record.
+- The record and its rings are a native view, so they turn without work for JavaScript. The arm comes down to play and lifts for a pause.
+- Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song. If your phone asks for less motion, songs change in place and the record stands still.
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
 - Switches and the equalizer's sliders are native Jetpack Compose controls from `@expo/ui`.
 - Type sizes and spacing live in `src/theme.ts`, colors in `src/utils/palette.ts`. A test checks that text stays readable on the glass.
