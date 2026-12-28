@@ -190,6 +190,8 @@ class FaderBoard(context: Context, appContext: AppContext) :
                 stroke(event.x, event.y)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                // A slow phone can skip the last moves of a fast stroke.
+                if (event.actionMasked == MotionEvent.ACTION_UP) stroke(event.x, event.y)
                 announced = -1
                 onSet(mapOf("band" to 0, "db" to 0f, "held" to false))
                 postDelayed(listen, 300)

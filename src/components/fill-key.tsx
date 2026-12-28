@@ -77,7 +77,11 @@ export function FillKey({ label, valueText, left, right, share, stops, inScroll,
   });
 
   // The fill slides in from the left and its text slides back, so it stays put and changes color at the edge.
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: (full.get() - 1) * width.get() }] }));
+  const fill = useAnimatedStyle(() => ({
+    // Until the width is known it would show as full.
+    opacity: width.get() > 0 ? 1 : 0,
+    transform: [{ translateX: (full.get() - 1) * width.get() }],
+  }));
   const hold = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - full.get()) * width.get() }] }));
 
   const words = (color: ColorName) => (
