@@ -1,22 +1,22 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, useWindowDimensions, View } from 'react-native';
-import Animated, { LayoutAnimationConfig, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
 import { AlbumCard } from '@/components/album-card';
 import { ArtistCard } from '@/components/artist-card';
+import { Brick, brickWidth, useBrickHeight } from '@/components/brick';
 import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { Deck, Key, KeyRow } from '@/components/key';
-import { LetterRail } from '@/components/letter-rail';
+import { LetterRail, RAIL } from '@/components/letter-rail';
 import { NoMusic } from '@/components/no-music';
-import { SongRow, useSongRowHeight } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { useMotion } from '@/motion';
-import { space, type, useTheme } from '@/theme';
-import { albumsOf, artistsOf, byName, groupByLetter, type LibraryRow } from '@/utils/library';
+import { space, useTheme } from '@/theme';
+import { albumsOf, artistsOf, byName, wall, type WallRow } from '@/utils/library';
 
 const views = { Songs, Albums, Artists };
 type ViewName = keyof typeof views;
@@ -76,47 +76,71 @@ export function Library() {
   );
 }
 
+/** Wide enough for the widest letter. */
+const LETTER = 56;
+
 function Songs({ tracks }: { tracks: Track[] }) {
   const { fontScale } = useWindowDimensions();
   const bottom = useBottomSpace();
-  const list = useRef<FlatList<LibraryRow>>(null);
-  const { rows, ordered, starts } = groupByLetter(tracks);
-  const ids = ordered.map((track) => track.id);
+  const list = useRef<FlatList<WallRow>>(null);
+  const reducedMotion = useReducedMotion();
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => scroll.set(event.contentOffset.y));
+  // One for all the records, so the wall works it out once per frame.
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${reducedMotion ? 0 : scroll.get() * 0.4}deg` }] }));
 
-  // Every height is known up front, so a jump to a letter lands in one step in a list of thousands.
-  const songHeight = useSongRowHeight();
-  const letterHeight = Math.ceil(type.title.lineHeight * fontScale) + space.xl;
-  const heights = rows.map((row) => (row.kind === 'letter' ? letterHeight : songHeight));
-  const offsets = [0];
-  for (const height of heights) offsets.push(offsets[offsets.length - 1] + height);
+  const { rows, ordered, starts } = wall(tracks, {
+    room: useRoom(0) - space.md - RAIL,
+    gap: space.sm,
+    letter: LETTER,
+    song: (track) => brickWidth(track.title, fontScale),
+  });
+  const ids = ordered.map((track) => track.id);
+  const height = useBrickHeight();
+  // Every row is as high, so a jump to a letter lands in one step in a wall of thousands.
+  const step = height + space.sm;
 
   return (
     <View style={{ flex: 1, flexDirection: 'row' }}>
-      <FlatList
+      <Animated.FlatList
         ref={list}
         data={rows}
         keyExtractor={(row) => row.key}
-        getItemLayout={(_, index) => ({ index, length: heights[index], offset: offsets[index] })}
-        initialNumToRender={14}
+        getItemLayout={(_, index) => ({ index, length: step, offset: step * index })}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        initialNumToRender={7}
+        windowSize={5}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: bottom }}
-        renderItem={({ item }) =>
-          item.kind === 'letter' ? (
-            <View style={{ height: letterHeight, justifyContent: 'flex-end', paddingHorizontal: space.edge }}>
-              <Text variant="title" accessibilityRole="header">
-                {item.letter}
-              </Text>
-            </View>
-          ) : (
-            <SongRow track={item.track} onPress={() => engine.play(ids, item.index, false)} />
-          )
-        }
+        contentContainerStyle={{ paddingLeft: space.md, paddingBottom: bottom }}
+        renderItem={({ item }) => (
+          <View style={{ height: step, flexDirection: 'row', gap: space.sm }}>
+            {item.bricks.map((brick) =>
+              brick.kind === 'letter' ? (
+                <View key={brick.letter} style={{ width: brick.width, height, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text variant="display" accessibilityRole="header" maxFontSizeMultiplier={1}>
+                    {brick.letter}
+                  </Text>
+                </View>
+              ) : (
+                <Brick
+                  key={brick.track.id}
+                  track={brick.track}
+                  width={brick.width}
+                  height={height}
+                  turn={turn}
+                  onPress={() => engine.play(ids, brick.index, false)}
+                />
+              ),
+            )}
+          </View>
+        )}
       />
       {starts.length > 1 && (
         <LetterRail
           letters={starts.map((start) => start.letter)}
           bottom={bottom}
-          onLetter={(i) => list.current?.scrollToOffset({ offset: offsets[starts[i].row], animated: false })}
+          onLetter={(i) => list.current?.scrollToOffset({ offset: step * starts[i].row, animated: false })}
         />
       )}
     </View>

@@ -61,6 +61,14 @@ export function posterSize(title: string, width: number, height: number): number
   return 28;
 }
 
+/** The width a title needs for two lines at this font size. */
+export function posterWidth(title: string, size: number): number {
+  const words = title.trim().split(/\s+/).map(wordWidth);
+  const line = (part: number[]) => part.reduce((sum, word) => sum + word, 0) + 0.2 * Math.max(0, part.length - 1);
+  // 1.08: a little more than `posterSize` counts with, so it fits there too.
+  return Math.min(...words.map((_, i) => Math.max(line(words.slice(0, i)), line(words.slice(i))))) * size * 1.08;
+}
+
 function signed(db: number): string {
   if (db === 0) return '0';
   return `${db > 0 ? '+' : '−'}${Math.abs(db)}`;

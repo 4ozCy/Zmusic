@@ -8,7 +8,6 @@ import {
   artistsOf,
   byName,
   dailyMix,
-  groupByLetter,
   indexTracks,
   initial,
   letterOf,
@@ -16,6 +15,7 @@ import {
   rowKeys,
   searchTracks,
   signature,
+  wall,
 } from './library.ts';
 
 function track(id: number, title: string, artist = 'Artist', album = 'Album'): Track {
@@ -41,12 +41,23 @@ test('letters', () => {
   assert.equal(letterOf(''), '#');
 });
 
-test('grouping keeps play order in line with the rows', () => {
-  const { rows, ordered, starts } = groupByLetter([track(1, 'Alpha'), track(2, 'Beta'), track(3, 'Édith'), track(4, '1999')]);
-  assert.deepEqual(ordered.map((t) => t.title), ['1999', 'Alpha', 'Beta', 'Édith']);
-  assert.deepEqual(starts.map((s) => s.letter), ['#', 'A', 'B', 'E']);
-  for (const { letter, row } of starts) assert.equal(rows[row].key, `letter-${letter}`);
-  for (const row of rows) if (row.kind === 'song') assert.equal(ordered[row.index], row.track);
+test('the wall fills each row and keeps play order', () => {
+  const list = [track(1, 'Alpha'), track(2, 'Beta'), track(3, 'Édith'), track(4, '1999'), track(5, 'Endless')];
+  const sizes = { room: 300, gap: 10, letter: 40, song: ({ title }: Track) => (title === 'Endless' ? 900 : 90) };
+  const { rows, ordered, starts } = wall(list, sizes);
+  assert.deepEqual(ordered.map((t) => t.title), ['1999', 'Alpha', 'Beta', 'Édith', 'Endless']);
+  assert.deepEqual(rows.map(({ bricks }) => bricks.map((b) => (b.kind === 'letter' ? b.letter : b.track.title))), [
+    ['#', '1999', 'A', 'Alpha'],
+    ['B', 'Beta', 'E', 'Édith'],
+    ['Endless'],
+  ]);
+  assert.deepEqual(starts, [{ letter: '#', row: 0 }, { letter: 'A', row: 0 }, { letter: 'B', row: 1 }, { letter: 'E', row: 1 }]);
+  for (const { bricks } of rows) {
+    const width = bricks.reduce((sum, brick) => sum + brick.width, 0) + 10 * (bricks.length - 1);
+    assert.equal(Math.round(width), 300);
+    for (const brick of bricks) if (brick.kind === 'song') assert.equal(ordered[brick.index], brick.track);
+  }
+  assert.deepEqual(wall([], sizes).rows, []);
 });
 
 test('search matches words in any field, without accents', () => {

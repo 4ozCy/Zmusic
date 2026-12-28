@@ -44,29 +44,52 @@ export function letterOf(title: string): string {
   return first >= 'A' && first <= 'Z' ? first : /\p{L}/u.test(first) ? first : '#';
 }
 
-export type LibraryRow =
-  | { kind: 'letter'; key: string; letter: string }
-  | { kind: 'song'; key: string; track: Track; index: number };
+export type WallBrick =
+  | { kind: 'letter'; letter: string; width: number }
+  | { kind: 'song'; track: Track; index: number; width: number };
+export type WallRow = { key: string; bricks: WallBrick[] };
+
+type WallSizes = { room: number; gap: number; letter: number; song: (track: Track) => number };
 
 /**
- * The library as list rows with a heading per letter. `ordered` is the order on screen, which is
- * also the order it plays in, and `starts` has the row each letter begins at.
+ * The library as rows of bricks from A to Z. A song gets the width it asks for, and the songs of a row
+ * share what's left. A letter stands before its first song. `ordered` is the order on screen, which is
+ * also the order it plays in, and `starts` has the row each letter is in.
  */
-export function groupByLetter(tracks: Track[]) {
+export function wall(tracks: Track[], sizes: WallSizes) {
+  const { room, gap } = sizes;
   const groups = groupBy(tracks, (track) => letterOf(track.title));
   const letters = [...groups.keys()].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a < b ? -1 : 1));
 
-  const rows: LibraryRow[] = [];
+  const rows: WallRow[] = [];
   const ordered: Track[] = [];
   const starts: { letter: string; row: number }[] = [];
+  /** What's left of the last row. */
+  let left = 0;
+  const fill = () => {
+    const songs = rows.at(-1)?.bricks.filter((brick) => brick.kind === 'song') ?? [];
+    const total = songs.reduce((sum, { width }) => sum + width, 0);
+    for (const brick of songs) brick.width += (left * brick.width) / total;
+  };
   for (const letter of letters) {
-    starts.push({ letter, row: rows.length });
-    rows.push({ kind: 'letter', key: `letter-${letter}`, letter });
-    for (const track of groups.get(letter)!) {
-      rows.push({ kind: 'song', key: track.id, track, index: ordered.length });
+    groups.get(letter)!.forEach((track, i) => {
+      const bricks: WallBrick[] = i === 0 ? [{ kind: 'letter', letter, width: sizes.letter }] : [];
+      const before = i === 0 ? sizes.letter + gap : 0;
+      const width = Math.min(sizes.song(track), room - before);
+      bricks.push({ kind: 'song', track, index: ordered.length, width });
+      if (rows.length === 0 || gap + before + width > left) {
+        fill();
+        rows.push({ key: track.id, bricks });
+        left = room - before - width;
+      } else {
+        rows[rows.length - 1].bricks.push(...bricks);
+        left -= gap + before + width;
+      }
+      if (i === 0) starts.push({ letter, row: rows.length - 1 });
       ordered.push(track);
-    }
+    });
   }
+  fill();
   return { rows, ordered, starts };
 }
 

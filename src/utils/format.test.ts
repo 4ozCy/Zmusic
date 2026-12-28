@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clock, decibels, duration, posterSize, songs } from './format.ts';
+import { clock, decibels, duration, posterSize, posterWidth, songs } from './format.ts';
 
 test('clock', () => {
   assert.equal(clock(0), '0:00');
@@ -33,4 +33,11 @@ test('posterSize', () => {
   assert.ok(posterSize('Counterclockwise', 371, 340) * 6.5 <= 371);
   assert.ok(posterSize('Yesterday’s Weather (Live at the Old Mill)', 371, 340) >= 60);
   assert.equal(posterSize('a'.repeat(200), 371, 340), 28);
+});
+
+test('a title fits two lines in the width it asks for', () => {
+  for (const title of ['Amber', 'Bajo el puente', '99 Red Kites', 'Counterclockwise', 'A song with a much longer name than most']) {
+    assert.ok(posterSize(title, posterWidth(title, 40), 80) >= 40, title);
+  }
+  assert.ok(posterWidth('Bajo el puente', 40) < posterWidth('Bajoelpuente', 40));
 });

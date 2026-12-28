@@ -6,6 +6,9 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { Text } from '@/components/text';
 import { radius, space, useTheme } from '@/theme';
 
+/** Its width. */
+export const RAIL = 28;
+
 type Props = { letters: string[]; bottom: number; onLetter: (index: number) => void };
 
 /**
@@ -47,7 +50,7 @@ export function LetterRail({ letters, bottom, onLetter }: Props) {
         onLayout={(event) => {
           height.current = event.nativeEvent.layout.height;
         }}
-        style={{ width: 28, marginTop: space.sm, marginBottom: bottom }}
+        style={{ width: RAIL, marginTop: space.sm, marginBottom: bottom }}
       >
         {letters.map((letter, i) => (
           <View key={letter} style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }}>

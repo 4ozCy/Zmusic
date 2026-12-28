@@ -9,7 +9,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 ## Features
 
 - **Home:** a 25-song mix that changes each day, in a crate of sleeves you flip through. Below it, shuffle for the whole library, your artists and the 15 newest songs.
-- **Library:** songs, albums and artists, from A to Z. The songs have a letter rail on the right edge.
+- **Library:** songs, albums and artists, from A to Z. The songs are a wall of blocks in the colors of their artists, with a letter rail on the right edge. Hold a block for its options.
 - **Artist and album pages:** each wears the colors of its artist. Open one from Home, Library, Search, the player or a song's options. Albums play in the order of the track numbers in your files.
 - **Search:** titles, artists and albums. "beyonce" finds "Beyoncé".
 - **Player:** a record that turns while the music plays, with the song's cover as its label, the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
