@@ -7,7 +7,7 @@ const { READ_MEDIA_AUDIO, READ_EXTERNAL_STORAGE, POST_NOTIFICATIONS } = Permissi
 export const asksTwice = Number(Platform.Version) >= 33;
 const audio = asksTwice ? READ_MEDIA_AUDIO : READ_EXTERNAL_STORAGE;
 
-type Access = 'checking' | 'granted' | 'needed' | 'blocked';
+export type Access = 'checking' | 'granted' | 'needed' | 'blocked';
 
 /** Whether Zmusic may read the phone's music. `blocked`: Android won't ask again, only Settings helps. */
 export function useMusicAccess() {

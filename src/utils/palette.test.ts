@@ -47,8 +47,10 @@ test('text on thick glass is readable over a cover of any color', () => {
   }
 });
 
-test('the text of the welcome screen is readable on each of its rings', () => {
+test('the text of the loading screen is readable on each of its rings, and on the splash screen’s colors', () => {
   const [{ light, dark }] = palettes;
+  assert.ok(contrast(light.text, '#F7F7F8') >= 4.5);
+  assert.ok(contrast(dark.text, '#101113') >= 4.5);
   for (const ring of palettes) {
     assert.ok(contrast(light.text, ring.light.near) >= 4.5, `light on ${ring.light.near}`);
     assert.ok(contrast(dark.text, ring.light.accent) >= 4.5, `dark on ${ring.light.accent}`);

@@ -197,18 +197,20 @@ type TunnelViewProps = ViewProps & {
   /** The colors of the rings, in turn, and of the line around each. */
   bands: string[];
   edges: string[];
-  /** Fills the view at the end. */
-  cover: string;
-  /** Where the record's middle goes, and its diameter. */
+  /** Behind the logo, and behind the rings until they fill the view. */
+  ground: string;
+  /** The logo's bars, and the one in the middle. */
+  ink: string;
+  accent: string;
+  /** Where the logo's middle goes. */
   middleX: number;
   middleY: number;
-  disc: number;
-  /** Rushes through the tunnel, then calls `onGone`. */
+  /** Rushes through the tunnel to what is under this view, then calls `onGone`. */
   leaving: boolean;
   onGone: () => void;
 };
 
-/** Rings that come out from behind the record in it. They bend toward a finger. */
+/** The app's logo with its bars dancing, and rings that come out from behind it. They bend toward a finger. */
 export const TunnelView = requireNativeView<TunnelViewProps>('ZmusicGlass', 'TunnelView');
 
 type FaderBoardProps = ViewProps & {

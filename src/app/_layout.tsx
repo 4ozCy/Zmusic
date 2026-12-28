@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { engine, useEngine } from 'zmusic-engine';
 
 import { useMusicAccess } from '@/hooks/use-music-access';
-import { Welcome } from '@/screens/welcome';
+import { Loading } from '@/screens/loading';
 import { Paint, poster, useTheme } from '@/theme';
 import { signature } from '@/utils/library';
 
@@ -31,9 +31,8 @@ function App() {
   const { colors, isDark } = useTheme();
   const { access, request } = useMusicAccess();
   const ready = access !== 'checking';
-  // Stays until its last animation ends.
-  const [welcome, setWelcome] = useState(false);
-  if (ready && access !== 'granted' && !welcome) setWelcome(true);
+  // Until its last animation ends.
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.background);
@@ -76,7 +75,7 @@ function App() {
         }}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        {access === 'granted' && !welcome ? (
+        {access === 'granted' && (
           <>
             <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
               {/* A record or a sleeve flies in from the last screen, so the rest only fades. */}
@@ -88,16 +87,11 @@ function App() {
               <Stack.Screen name="sleep" options={sheet} />
               <Stack.Screen name="update" options={sheet} />
             </Stack>
-            <UpdatePrompt />
+            {!loading && <UpdatePrompt />}
           </>
-        ) : (
-          <Welcome
-            blocked={access === 'blocked'}
-            leaving={access === 'granted'}
-            onAllow={request}
-            onGone={() => setWelcome(false)}
-          />
         )}
+        {/* Over the first screen, which gets ready under it. */}
+        {(loading || access !== 'granted') && <Loading access={access} onAllow={request} onGone={() => setLoading(false)} />}
       </ThemeProvider>
     </GestureHandlerRootView>
   );

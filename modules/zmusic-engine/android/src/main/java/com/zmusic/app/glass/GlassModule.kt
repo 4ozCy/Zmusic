@@ -36,10 +36,11 @@ class GlassModule : Module() {
             Name("TunnelView")
             Prop("bands") { view: TunnelView, colors: List<Color> -> view.bands = colors.map { it.toArgb() }.toIntArray() }
             Prop("edges") { view: TunnelView, colors: List<Color> -> view.edges = colors.map { it.toArgb() }.toIntArray() }
-            Prop("cover") { view: TunnelView, color: Color -> view.cover = color.toArgb() }
+            Prop("ground") { view: TunnelView, color: Color -> view.ground = color.toArgb() }
+            Prop("ink") { view: TunnelView, color: Color -> view.ink = color.toArgb() }
+            Prop("accent") { view: TunnelView, color: Color -> view.accent = color.toArgb() }
             Prop("middleX") { view: TunnelView, dp: Float -> view.middleX = dp }
             Prop("middleY") { view: TunnelView, dp: Float -> view.middleY = dp }
-            Prop("disc") { view: TunnelView, dp: Float -> view.disc = dp }
             Prop("leaving") { view: TunnelView, leaving: Boolean -> view.leaving = leaving }
             Events("onGone")
             OnViewDidUpdateProps { view: TunnelView -> view.update() }

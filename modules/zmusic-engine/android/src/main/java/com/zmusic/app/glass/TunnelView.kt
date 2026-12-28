@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.os.Build
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
@@ -24,9 +25,10 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * A tunnel of wavy rings that come out from behind its child, a record, to a steady beat. It bends
- * toward a finger, and a tap sends the rings faster. With [leaving] it rushes past, fills with [cover]
- * and calls [onGone].
+ * The app's logo with its bars dancing to a steady beat, and a tunnel of wavy rings that come out from
+ * behind it. It starts as the splash screen's picture: the logo alone on [ground], in the middle. The
+ * tunnel bends toward a finger, and a tap sends the rings faster. With [leaving] it rushes past, a hole
+ * opens to what is under this view, and it calls [onGone].
  *
  * Each ring is a strip of triangles between two waves, as Android draws large shapes on the CPU.
  */
@@ -35,11 +37,13 @@ class TunnelView(context: Context, appContext: AppContext) :
     var bands = intArrayOf(Color.BLACK)
     /** The line around each band. */
     var edges = intArrayOf(Color.BLACK)
-    var cover = Color.BLACK
-    /** The record's middle and diameter in dp. */
+    var ground = Color.BLACK
+    /** The logo's bars, and the one in the middle. */
+    var ink = Color.WHITE
+    var accent = Color.WHITE
+    /** The logo's middle in dp. It glides to a new one. */
     var middleX = 0f
     var middleY = 0f
-    var disc = 0f
     var leaving = false
     val onGone by EventDispatcher()
 
@@ -47,17 +51,24 @@ class TunnelView(context: Context, appContext: AppContext) :
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val points = FloatArray(POINTS * LAYERS * 2)
     private val colors = IntArray(POINTS * LAYERS)
+    private val hole = Path()
 
     private var visible = false
+    /** The splash screen can hold back the first picture. The clock waits for it. */
+    private var seen = false
     private var moving = false
     private var gone = false
     private var last = 0L
     private var time = 0f
-    /** How many rings have come out. */
-    private var phase = 0.4f
-    /** Rings per second on top of the usual. It starts with a rush. */
-    private var boost = 5f
+    /** How many rings have come out, and the most there were: [phase] starts over. */
+    private var phase = -1f
+    private var most = 0
+    /** Rings per second on top of the usual. It starts with a rush that fills the screen. */
+    private var boost = 14f
+    /** Seconds since it may leave. */
     private var left = 0f
+    private var atX = 0f
+    private var atY = 0f
 
     private var bendX = 0f
     private var bendY = 0f
@@ -68,12 +79,6 @@ class TunnelView(context: Context, appContext: AppContext) :
         setWillNotDraw(false)
     }
 
-    // ExpoView is a LinearLayout. React Native places the record.
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
-
-    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
-
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         visible = isVisible
@@ -81,6 +86,10 @@ class TunnelView(context: Context, appContext: AppContext) :
     }
 
     fun update() {
+        if (time == 0f) {
+            atX = middleX
+            atY = middleY
+        }
         invalidate()
         // The phone's "remove animations" setting.
         val animates = ValueAnimator.areAnimatorsEnabled()
@@ -102,22 +111,22 @@ class TunnelView(context: Context, appContext: AppContext) :
     override fun doFrame(now: Long) {
         if (!moving) return
         // Capped, so a stutter doesn't make the rings jump.
-        val seconds = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
+        val seconds = if (last == 0L || !seen) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
         last = now
         time += seconds
-        if (leaving) {
-            left += seconds
-            boost += 14 * seconds
-        } else {
-            boost *= exp(-seconds / 0.45f)
-        }
+        if (left > HOLD || leaving && time > SHOW) left += seconds else left = 0f
+        if (left > HOLD) boost += 14 * seconds else boost *= exp(-seconds / 0.45f)
         // Colors repeat after `bands.size` rings and the direction of the turn after 2.
         phase = (phase + (SPEED * (1 + 2 * beat()) + boost) * seconds) % (2 * bands.size)
+        most = maxOf(most, ceil(phase).toInt())
         val follow = 1 - exp(-seconds / 0.14f)
         bendX += (fingerX - bendX) * follow
         bendY += (fingerY - bendY) * follow
+        val glide = 1 - exp(-seconds / 0.22f)
+        atX += (middleX - atX) * glide
+        atY += (middleY - atY) * glide
         invalidate()
-        if (left >= LEAVE) {
+        if (left >= HOLD + LEAVE) {
             moving = false
             finish()
         } else {
@@ -128,20 +137,18 @@ class TunnelView(context: Context, appContext: AppContext) :
     /** From 1 on each beat down to 0. */
     private fun beat() = exp(-6 * (time / BEAT % 1))
 
-    override fun onInterceptTouchEvent(event: MotionEvent) = true
-
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!moving || leaving) return false
+        // Also while it leaves, so a finger can't reach the screen under it.
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     boost += 3
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 }
-                // Farther than this, and rings near the record would cross.
+                // Farther than this, and rings near the logo would cross.
                 val far = minOf(width, height) * 0.2f
-                val x = (event.x - middleX * density) * 0.5f
-                val y = (event.y - middleY * density) * 0.5f
+                val x = (event.x - atX * density) * 0.5f
+                val y = (event.y - atY * density) * 0.5f
                 val share = (far / hypot(x, y).coerceAtLeast(1f)).coerceAtMost(1f)
                 fingerX = x * share
                 fingerY = y * share
@@ -154,47 +161,57 @@ class TunnelView(context: Context, appContext: AppContext) :
         return true
     }
 
-    /** The middle of the ring at [depth], 0 being the record. Rings far out follow the record later, so the tunnel winds. */
+    /** The middle of the ring at [depth], 0 being the logo. Rings far out follow it later, so the tunnel winds. */
     private fun ringX(depth: Float) =
-        middleX * density + sway(depth) * sin((time - depth * 0.35f) * 1.1f) + bendX * 0.8f.pow(depth)
+        atX * density + sway(depth) * sin((time - depth * 0.35f) * 1.1f) + bendX * 0.8f.pow(depth)
 
     private fun ringY(depth: Float) =
-        middleY * density + sway(depth) * cos((time - depth * 0.35f) * 0.83f) + bendY * 0.8f.pow(depth)
+        atY * density + sway(depth) * cos((time - depth * 0.35f) * 0.83f) + bendY * 0.8f.pow(depth)
 
-    private fun sway(depth: Float) = minOf(width, height) * 0.07f * (depth / 3 + 0.6f).coerceAtMost(1f)
+    /** Nothing at first, as the splash screen's logo stands still. */
+    private fun sway(depth: Float) = (1 - exp(-time)) * minOf(width, height) * 0.07f * (depth / 3 + 0.6f).coerceAtMost(1f)
 
-    override fun dispatchDraw(canvas: Canvas) {
-        val base = disc * density / 2
-        if (base <= 0f || width == 0) return
-        val reach = hypot(width.toFloat(), height.toFloat())
-        // The waves cut into the last ring.
-        val count = ceil(ln(reach / (base * (1 - WAVE))) / ln(GROWTH)).toInt()
+    override fun onDraw(canvas: Canvas) {
+        if (gone || width == 0) return
+        seen = true
+        val (x, y) = ringX(0f) to ringY(0f)
+        val reach = hypot(maxOf(x, width - x), maxOf(y, height - y))
+        val rush = ((left - HOLD) / LEAVE).coerceIn(0f, 1f)
+        canvas.save()
+        if (rush > 0f) {
+            hole.rewind()
+            hole.addCircle(x, y, reach * rush.pow(2.4f), Path.Direction.CW)
+            canvas.clipOutPath(hole)
+        }
+        canvas.drawColor(ground)
+        val base = DISC / 2 * density
+        // Far enough for the waves and for a tunnel that bends away.
+        val far = ceil(ln((reach + minOf(width, height) * 0.3f) / (base * (1 - WAVE))) / ln(GROWTH)).toInt()
+        val count = minOf(far, most - 1)
         val out = floor(phase).toInt()
         for (i in count downTo 0) {
             val depth = i + phase - out
             val ring = Math.floorMod(i - out, 2 * bands.size)
             val band = bands[ring % bands.size]
             // Fades on its way out, where the text is.
-            val edge = ColorUtils.blendARGB(edges[ring % edges.size], band, (0.1f + 0.75f * depth / count).coerceAtMost(1f))
+            val edge = ColorUtils.blendARGB(edges[ring % edges.size], band, (0.1f + 0.75f * depth / far).coerceAtMost(1f))
             drawRing(canvas, base, depth, if (ring % 2 == 0) 1 else -1, band, edge)
         }
 
-        getChildAt(0)?.let { record ->
-            record.translationX = ringX(0f) - record.left - record.width / 2f
-            record.translationY = ringY(0f) - record.top - record.height / 2f
-            // Springs up as the screen opens.
-            val grown = if (moving || time > 0f) 1 - exp(-6 * time) * cos(9 * time) else 1f
-            val scale = grown * (1 + 0.05f * beat()) * (1 + 5 * left * left)
-            record.scaleX = scale
-            record.scaleY = scale
+        val pulse = (1 - exp(-3 * time)) * beat()
+        val scale = (1 + 0.06f * pulse) * (1 + 6 * rush * rush)
+        fill.color = ground
+        canvas.drawCircle(x, y, base * scale, fill)
+        val live = 1 - exp(-4 * time)
+        for (i in BARS.indices) {
+            val swing = 0.5f + 0.5f * sin(time * (5.1f + 1.3f * i) + 1.9f * i)
+            val tall = BARS[i] / 2 * (1 + live * (0.5f * swing - 0.55f + 0.35f * pulse)) * density * scale
+            val wide = BAR / 2 * density * scale
+            val middle = x + (i - 2) * GAP * density * scale
+            fill.color = if (i == 2) accent else ink
+            canvas.drawRoundRect(middle - wide, y - tall, middle + wide, y + tall, wide, wide, fill)
         }
-        super.dispatchDraw(canvas)
-
-        if (left > 0f || gone) {
-            val share = if (gone) 1f else ((left - 0.2f) / (LEAVE - 0.25f)).coerceIn(0f, 1f)
-            fill.color = cover
-            canvas.drawCircle(ringX(0f), ringY(0f), reach * share * share, fill)
-        }
+        canvas.restore()
     }
 
     private fun drawRing(canvas: Canvas, base: Float, depth: Float, turn: Int, band: Int, edge: Int) {
@@ -257,8 +274,16 @@ class TunnelView(context: Context, appContext: AppContext) :
         const val WAVE = 0.06f
         const val LOBES = 11
 
-        /** Seconds to rush out. */
-        const val LEAVE = 0.95f
+        /** Seconds it shows at the least, waits after that in case [leaving] changes back, and takes to rush out. */
+        const val SHOW = 1.3f
+        const val HOLD = 0.15f
+        const val LEAVE = 0.75f
+
+        /** The logo in dp, as the splash screen shows it: the disc's diameter, the bars' heights, width and distance. */
+        const val DISC = 156f
+        val BARS = floatArrayOf(39.1f, 68.8f, 109.4f, 71.9f, 39.1f)
+        const val BAR = 13f
+        const val GAP = 22.15f
 
         const val POINTS = 176
         const val LAYERS = 5

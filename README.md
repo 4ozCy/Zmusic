@@ -8,7 +8,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 
 ## Features
 
-- **Welcome:** you see it until you let Zmusic read your music. Wavy rings pour out from behind a record to a steady beat. Drag to bend the tunnel, tap to speed it up. Allow access and you fly through it into the app.
+- **Loading screen:** the logo's bars dance to a steady beat and wavy rings pour out from behind it. Drag to bend the tunnel, tap to speed it up. Once your songs are ready, you fly through it into the app. On the first launch, Android asks for your music here.
 - **Home:** a 25-song mix that changes each day, in a crate of sleeves you flip through. Below it, shuffle for the whole library, your artists and the 15 newest songs.
 - **Library:** songs, albums and artists, from A to Z. The songs are a mosaic of posters in the colors of their artists, with a letter rail on the right edge. Hold a poster for its options.
 - **Artist and album pages:** each wears the colors of its artist. Open one from Home, Library, Search, the player or a song's options. Albums play in the order of the track numbers in your files.
