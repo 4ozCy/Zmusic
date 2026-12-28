@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, useWindowDimensions, View } from 'react-native';
-import Animated, { LayoutAnimationConfig, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
@@ -80,11 +80,6 @@ function Songs({ tracks }: { tracks: Track[] }) {
   const { fontScale } = useWindowDimensions();
   const bottom = useBottomSpace();
   const list = useRef<FlatList<WallRow>>(null);
-  const reducedMotion = useReducedMotion();
-  const scroll = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => scroll.set(event.contentOffset.y));
-  // One for all the records, so the wall works it out once per frame.
-  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${reducedMotion ? 0 : scroll.get() * 0.4}deg` }] }));
 
   const room = useRoom(0) - space.md - RAIL;
   const { rows, ordered, starts } = wall(tracks, room, space.sm, (track) => tileWidth(track.title, fontScale));
@@ -98,13 +93,11 @@ function Songs({ tracks }: { tracks: Track[] }) {
 
   return (
     <View style={{ flex: 1, flexDirection: 'row' }}>
-      <Animated.FlatList
+      <FlatList
         ref={list}
         data={rows}
         keyExtractor={(row) => row.key}
         getItemLayout={(_, index) => ({ index, length: heights[index], offset: offsets[index] })}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         initialNumToRender={5}
         windowSize={5}
         showsVerticalScrollIndicator={false}
@@ -122,7 +115,6 @@ function Songs({ tracks }: { tracks: Track[] }) {
                       width={width}
                       height={tall ? 2 * height + space.sm : height}
                       tall={tall}
-                      turn={turn}
                       onPress={() => engine.play(ids, index, false)}
                     />
                   );

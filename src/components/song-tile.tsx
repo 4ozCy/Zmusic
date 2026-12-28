@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useWindowDimensions, View, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { useCurrentId, type Track } from 'zmusic-engine';
 
 import { PlayingBars } from '@/components/playing-bars';
@@ -32,13 +31,11 @@ type Props = {
   height: number;
   /** Its record goes below the title. On the others it goes to the right, if there's room. */
   tall: boolean;
-  /** Turns the record as the wall moves. */
-  turn: AnimatedStyle<ViewStyle>;
   onPress: () => void;
 };
 
 /** A song as a poster in its artist's colors. The colors swap while it's the current song. */
-export function SongTile({ track, width, height, tall, turn, onPress }: Props) {
+export function SongTile({ track, width, height, tall, onPress }: Props) {
   const { fontScale } = useWindowDimensions();
   const isCurrent = useCurrentId() === track.id;
   // Bright in the dark theme too, as the covers are.
@@ -66,31 +63,37 @@ export function SongTile({ track, width, height, tall, turn, onPress }: Props) {
         state={{ selected: isCurrent }}
         onPress={onPress}
         onLongPress={() => router.push({ pathname: '/song/[id]', params: { id: track.id } })}
-        style={{ width, height, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.near }}
       >
-        {hasRecord && (
-          <Animated.View style={[{ position: 'absolute' }, place, turn]}>
-            <Record song={track} size={disc} spinning={false} />
-          </Animated.View>
-        )}
+        {/* One picture on the GPU, or each frame of a scroll draws the text, the record and the round corners again. */}
         <View
-          style={{
-            flex: 1,
-            width: room.width + space.md,
-            paddingLeft: space.md,
-            paddingVertical: space.md,
-            gap: space.xs,
-            justifyContent: tall ? undefined : 'space-between',
-          }}
+          renderToHardwareTextureAndroid
+          collapsable={false}
+          style={{ width, height, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.near }}
         >
-          <Text variant="title" numberOfLines={tall ? 3 : 2} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
-            {track.title}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {isCurrent && <PlayingBars />}
-            <Text variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {track.artist}
+          {hasRecord && (
+            <View style={[{ position: 'absolute' }, place]}>
+              <Record song={track} size={disc} spinning={false} />
+            </View>
+          )}
+          <View
+            style={{
+              flex: 1,
+              width: room.width + space.md,
+              paddingLeft: space.md,
+              paddingVertical: space.md,
+              gap: space.xs,
+              justifyContent: tall ? undefined : 'space-between',
+            }}
+          >
+            <Text variant="title" numberOfLines={tall ? 3 : 2} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
+              {track.title}
             </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              {isCurrent && <PlayingBars />}
+              <Text variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {track.artist}
+              </Text>
+            </View>
           </View>
         </View>
       </Press>
