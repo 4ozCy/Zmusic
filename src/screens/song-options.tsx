@@ -9,6 +9,7 @@ import { useTracksById } from '@/hooks/use-tracks-by-id';
 import { space } from '@/theme';
 import { changeFile } from '@/utils/change-file';
 import { clock } from '@/utils/format';
+import { UNKNOWN_ALBUM } from '@/utils/library';
 
 export function SongOptions({ id }: { id: string }) {
   const track = useTracksById().get(id);
@@ -68,6 +69,18 @@ export function SongOptions({ id }: { id: string }) {
           />
           <ListRow icon="playLast" title="Add to queue" onPress={run(() => engine.addToQueue(id), 'Added to the queue')} />
         </>
+      )}
+      <ListRow
+        icon="artist"
+        title="Go to artist"
+        onPress={() => router.dismissTo({ pathname: '/artist/[name]', params: { name: track.artist } })}
+      />
+      {track.album !== UNKNOWN_ALBUM && (
+        <ListRow
+          icon="album"
+          title="Go to album"
+          onPress={() => router.dismissTo({ pathname: '/album/[id]', params: { id: track.albumId } })}
+        />
       )}
       <ListRow icon="share" title="Share" onPress={run(() => engine.share(id))} />
       <ListRow

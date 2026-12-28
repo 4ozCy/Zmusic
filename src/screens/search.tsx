@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { FlatList, ScrollView } from 'react-native';
 import { engine, useEngine } from 'zmusic-engine';
@@ -13,7 +14,7 @@ import { SongRow, useSongRowHeight } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { radius, space } from '@/theme';
-import { indexTracks, searchTracks, topArtists } from '@/utils/library';
+import { artistsOf, indexTracks, searchTracks } from '@/utils/library';
 
 export function Search() {
   const tracks = useEngine('tracks') ?? [];
@@ -42,14 +43,18 @@ export function Search() {
             Artists with the most songs
           </Text>
           <Deck>
-            {topArtists(tracks, 12).map((artist) => (
-              <Press key={artist} label={artist} onPress={() => setQuery(artist)}>
+            {artistsOf(tracks).slice(0, 12).map(({ name }) => (
+              <Press
+                key={name}
+                label={name}
+                onPress={() => router.push({ pathname: '/artist/[name]', params: { name } })}
+              >
                 <Painted
-                  name={artist}
+                  name={name}
                   style={{ paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.key }}
                 >
                   <Text variant="title" numberOfLines={1}>
-                    {artist}
+                    {name}
                   </Text>
                 </Painted>
               </Press>

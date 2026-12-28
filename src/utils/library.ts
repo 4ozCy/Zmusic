@@ -2,6 +2,7 @@ import type { Track } from 'zmusic-engine';
 
 /** What the engine calls an artist the file doesn't name. */
 const UNKNOWN_ARTIST = 'Unknown artist';
+export const UNKNOWN_ALBUM = 'Unknown album';
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**
@@ -52,13 +53,7 @@ export type LibraryRow =
  * also the order it plays in, and `starts` has the row each letter begins at.
  */
 export function groupByLetter(tracks: Track[]) {
-  const groups = new Map<string, Track[]>();
-  for (const track of tracks) {
-    const letter = letterOf(track.title);
-    const group = groups.get(letter);
-    if (group) group.push(track);
-    else groups.set(letter, [track]);
-  }
+  const groups = groupBy(tracks, (track) => letterOf(track.title));
   const letters = [...groups.keys()].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a < b ? -1 : 1));
 
   const rows: LibraryRow[] = [];
@@ -103,10 +98,49 @@ export function searchTracks(index: SearchIndex, query: string): Track[] {
   return index.filter(({ text }) => words.every((word) => text.includes(word))).map(({ track }) => track);
 }
 
-export function topArtists(tracks: Track[], count: number): string[] {
-  const counts = new Map<string, number>();
-  for (const { artist } of tracks) {
-    if (artist !== UNKNOWN_ARTIST) counts.set(artist, (counts.get(artist) ?? 0) + 1);
+export type Artist = { name: string; tracks: Track[] };
+
+/** The artists the files name, the one with the most songs first. */
+export function artistsOf(tracks: Track[]): Artist[] {
+  const groups = groupBy(tracks, (track) => track.artist);
+  groups.delete(UNKNOWN_ARTIST);
+  return [...groups].map(([name, tracks]) => ({ name, tracks })).sort((a, b) => b.tracks.length - a.tracks.length);
+}
+
+export type Album = { id: string; title: string; /** null when its songs have different ones. */ artist: string | null; tracks: Track[] };
+
+const LAST = 1e9;
+
+/** The albums from A to Z. Songs without a number come last on theirs. */
+export function albumsOf(tracks: Track[]): Album[] {
+  const groups = groupBy(tracks, (track) => track.albumId);
+  return byName(
+    [...groups]
+      .map(([id, songs]) => ({
+        id,
+        title: songs[0].album,
+        artist: songs.every((song) => song.artist === songs[0].artist) ? songs[0].artist : null,
+        tracks: [...songs].sort((a, b) => (a.trackNumber || LAST) - (b.trackNumber || LAST)),
+      }))
+      .filter((album) => album.title !== UNKNOWN_ALBUM),
+    (album) => album.title,
+  );
+}
+
+/** From A to Z, whatever the case and accents. */
+export function byName<T>(items: T[], name: (item: T) => string): T[] {
+  return items
+    .map((item) => ({ item, key: fold(name(item)) }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .map(({ item }) => item);
+}
+
+function groupBy(tracks: Track[], key: (track: Track) => string): Map<string, Track[]> {
+  const groups = new Map<string, Track[]>();
+  for (const track of tracks) {
+    const group = groups.get(key(track));
+    if (group) group.push(track);
+    else groups.set(key(track), [track]);
   }
-  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, count).map(([artist]) => artist);
+  return groups;
 }

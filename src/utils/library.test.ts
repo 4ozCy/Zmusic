@@ -4,6 +4,9 @@ import { test } from 'node:test';
 import type { Track } from 'zmusic-engine';
 
 import {
+  albumsOf,
+  artistsOf,
+  byName,
   dailyMix,
   groupByLetter,
   indexTracks,
@@ -13,11 +16,10 @@ import {
   rowKeys,
   searchTracks,
   signature,
-  topArtists,
 } from './library.ts';
 
 function track(id: number, title: string, artist = 'Artist', album = 'Album'): Track {
-  return { id: String(id), title, artist, album, durationMs: 1000, dateAdded: id, fileName: `${title}.mp3` };
+  return { id: String(id), title, artist, album, albumId: album, trackNumber: 0, durationMs: 1000, dateAdded: id, fileName: `${title}.mp3` };
 }
 
 test('the daily mix holds for a day, changes the next, and survives a deleted song', () => {
@@ -53,10 +55,26 @@ test('search matches words in any field, without accents', () => {
   assert.deepEqual(searchTracks(index, '  '), []);
 });
 
-test('recent songs and top artists', () => {
+test('recent songs and artists', () => {
   const list = [track(1, 'a', 'X'), track(3, 'b', 'Y'), track(2, 'c', 'Y'), track(4, 'd', 'Unknown artist')];
   assert.deepEqual(recentlyAdded(list, 2).map((t) => t.id), ['4', '3']);
-  assert.deepEqual(topArtists(list, 5), ['Y', 'X']);
+  assert.deepEqual(artistsOf(list).map((a) => [a.name, a.tracks.length]), [['Y', 2], ['X', 1]]);
+  assert.deepEqual(byName(['b', 'Édith', 'A'], (name) => name), ['A', 'b', 'Édith']);
+});
+
+test('albums go from A to Z, their songs by number with the rest last', () => {
+  const on = (id: number, album: string, trackNumber: number, artist = 'X') => ({ ...track(id, `s${id}`, artist, album), trackNumber });
+  const albums = albumsOf([
+    on(1, 'Two', 0),
+    on(2, 'Two', 1002),
+    on(3, 'Two', 1001),
+    on(4, 'one', 0, 'X'),
+    on(5, 'one', 0, 'Y'),
+    on(6, 'Unknown album', 1),
+  ]);
+  assert.deepEqual(albums.map((a) => [a.title, a.artist]), [['one', null], ['Two', 'X']]);
+  assert.deepEqual(albums[1].tracks.map((t) => t.id), ['3', '2', '1']);
+  assert.deepEqual(albums[0].tracks.map((t) => t.id), ['4', '5']);
 });
 
 test('queue rows keep their key when the rows above them go, and repeats get their own', () => {

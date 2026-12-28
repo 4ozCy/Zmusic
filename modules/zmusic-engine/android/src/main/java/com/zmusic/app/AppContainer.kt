@@ -17,7 +17,7 @@ class AppContainer(context: Context) {
 
     private val database: ZmusicDatabase by lazy {
         Room.databaseBuilder(appContext, ZmusicDatabase::class.java, "zmusic.db")
-            .addMigrations(ZmusicDatabase.MIGRATION_1_2)
+            .addMigrations(ZmusicDatabase.MIGRATION_1_2, ZmusicDatabase.MIGRATION_2_3)
             .build()
     }
 

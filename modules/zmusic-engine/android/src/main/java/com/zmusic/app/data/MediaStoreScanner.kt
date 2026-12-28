@@ -27,6 +27,7 @@ class MediaStoreScanner(private val context: Context) {
             add(MediaStore.Audio.Media.ARTIST)
             add(MediaStore.Audio.Media.ALBUM)
             add(MediaStore.Audio.Media.ALBUM_ID)
+            add(MediaStore.Audio.Media.TRACK)
             add(MediaStore.Audio.Media.DURATION)
             add(MediaStore.Audio.Media.DATE_ADDED)
             add(MediaStore.Audio.Media.SIZE)
@@ -46,6 +47,7 @@ class MediaStoreScanner(private val context: Context) {
             val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val albumCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val albumIdCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+            val trackCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
             val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val addedCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             val sizeCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
@@ -74,6 +76,7 @@ class MediaStoreScanner(private val context: Context) {
                     mimeType = c.getString(mimeCol),
                     relativePath = if (pathCol >= 0) c.getString(pathCol) else null,
                     fileName = fileName,
+                    trackNumber = c.getInt(trackCol),
                 )
             }
         }

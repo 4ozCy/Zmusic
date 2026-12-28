@@ -21,6 +21,11 @@ export function songs(count: number): string {
   return `${count.toLocaleString('en')} ${count === 1 ? 'song' : 'songs'}`;
 }
 
+/** 1 -> "1 album", 12 -> "12 albums" */
+export function albums(count: number): string {
+  return `${count.toLocaleString('en')} ${count === 1 ? 'album' : 'albums'}`;
+}
+
 /** 0 -> "0 dB", 2.5 -> "+2.5 dB", -3 -> "−3 dB" */
 export function decibels(db: number): string {
   return `${signed(db)} dB`;

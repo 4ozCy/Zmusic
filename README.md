@@ -8,8 +8,9 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 
 ## Features
 
-- **Home:** a 25-song mix that changes each day, shuffle for the whole library, and the 15 newest songs.
-- **Library:** your songs from A to Z, with a letter rail on the right edge.
+- **Home:** a 25-song mix that changes each day, in a crate of sleeves you flip through. Below it, shuffle for the whole library, your artists and the 15 newest songs.
+- **Library:** songs, albums and artists, from A to Z. The songs have a letter rail on the right edge.
+- **Artist and album pages:** each wears the colors of its artist. Open one from Home, Library, Search, the player or a song's options. Albums play in the order of the track numbers in your files.
 - **Search:** titles, artists and albums. "beyonce" finds "Beyoncé".
 - **Player:** a record that turns while the music plays, with the song's cover as its label, the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
@@ -27,7 +28,8 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - The record is a native view, so it turns without work for JavaScript. The arm comes down to play, moves in with the song and lifts for a pause.
 - The halo and sparks around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
 - Turn the record with a finger to move through the song, 15 seconds per turn.
-- Tap the now playing bar and its small record grows into the player's.
+- Tap the now playing bar and its small record grows into the player's. An artist's record and an album's sleeve fly to their pages the same way.
+- Records in lists and on pages stand still. A turning one would make each pane of glass over it blur again in each frame.
 - Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song, and a wave of color runs over them. If your phone asks for less motion, songs change in place and the record stands still.
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
 - Switches and the equalizer's sliders are native Jetpack Compose controls from `@expo/ui`.

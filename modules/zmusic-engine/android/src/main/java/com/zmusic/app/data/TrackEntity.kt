@@ -1,5 +1,6 @@
 package com.zmusic.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -32,4 +33,6 @@ data class TrackEntity(
     val available: Boolean = true,
     /** The file's name on disk with its extension (MediaStore DISPLAY_NAME). Null on rows from before version 2. */
     val fileName: String? = null,
+    /** Its place on the album: 1000 for each disc plus the number, or 0 when the file doesn't say. */
+    @ColumnInfo(defaultValue = "0") val trackNumber: Int = 0,
 )

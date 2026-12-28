@@ -12,6 +12,7 @@ import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
+import { Press } from '@/components/press';
 import { Turntable } from '@/components/record';
 import { Rise } from '@/components/rise';
 import { Scrubber } from '@/components/scrubber';
@@ -126,9 +127,18 @@ function Song({ player, landscape, width, room }: SongProps) {
             width={(landscape ? width - table - space.xl : width) / fontScale}
             height={left / fontScale}
           />,
-          <Text key="artist" variant="heading" selectable>
-            {player.artist}
-          </Text>,
+          <Press
+            key="artist"
+            label={`Go to ${player.artist}`}
+            hitSlop={space.sm}
+            onPress={() => router.dismissTo({ pathname: '/artist/[name]', params: { name: player.artist } })}
+            style={{ flexDirection: 'row', alignItems: 'center' }}
+          >
+            <Text variant="heading" style={{ flexShrink: 1 }}>
+              {player.artist}
+            </Text>
+            <Icon name="chevronRight" />
+          </Press>,
           <Text key="album" color="secondary" selectable>
             {player.album}
           </Text>,

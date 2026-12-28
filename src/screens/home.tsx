@@ -1,28 +1,22 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { ActivityIndicator, FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
+import { ArtistCard } from '@/components/artist-card';
+import { Crate } from '@/components/crate';
 import { useBottomSpace } from '@/components/docked';
-import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
-import { Deck, Key, KeyRow } from '@/components/key';
-import { ListRow } from '@/components/list-row';
 import { NoMusic } from '@/components/no-music';
+import { PlayKeys } from '@/components/play-keys';
 import { Rise } from '@/components/rise';
-import { SongCard } from '@/components/song-card';
 import { SongRow } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { useSeriousErrors } from '@/hooks/use-serious-errors';
 import { useToday } from '@/hooks/use-today';
-import { useMotion } from '@/motion';
 import { overhang, radius, space, type, useTheme } from '@/theme';
 import { duration, songs } from '@/utils/format';
-import { dailyMix, recentlyAdded } from '@/utils/library';
-
-const PREVIEW = 6;
+import { artistsOf, dailyMix, recentlyAdded, type Artist } from '@/utils/library';
 
 export function Home() {
   const { colors } = useTheme();
@@ -44,6 +38,7 @@ export function Home() {
         ) : (
           <>
             <Mix tracks={tracks} today={today} />
+            <Artists artists={artistsOf(tracks).slice(0, 12)} />
             <Recent tracks={recentlyAdded(tracks, 15)} />
           </>
         )}
@@ -90,92 +85,83 @@ function Heading({ title, detail }: { title: string; detail?: string }) {
 }
 
 function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
-  const { appear, leave, reflow } = useMotion();
-  const [expanded, setExpanded] = useState(false);
+  const { width, height } = useWindowDimensions();
   const mix = dailyMix(tracks, today);
   const ids = mix.tracks.map((track) => track.id);
   const length = mix.tracks.reduce((sum, track) => sum + track.durationMs, 0);
-  const row = (track: Track, i: number) => (
-    <SongRow key={track.id} track={track} onPress={() => engine.play(ids, i, false)} />
-  );
   return (
-    <View style={{ gap: space.lg }}>
-      <View>
-        <Rise order={0}>
-          <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
-        </Rise>
-        <Rise order={1}>
-          <View style={{ padding: space.md, paddingTop: space.xl }}>
-            <Deck>
-              <KeyRow>
-                <Key label="Play mix" tone="solid" height={64} onPress={() => engine.play(ids, 0, false)}>
-                  <Icon name="play" size={32} color="onAccent" />
-                  <Text variant="key" color="onAccent">
-                    Play
-                  </Text>
-                </Key>
-                <Key
-                  label="Shuffle all"
-                  height={64}
-                  onPress={() =>
-                    engine.play(
-                      tracks.map((track) => track.id),
-                      Math.floor(Math.random() * tracks.length),
-                      true,
-                    )
-                  }
-                >
-                  <Icon name="shuffle" />
-                  <Text variant="key">Shuffle all</Text>
-                </Key>
-              </KeyRow>
-            </Deck>
-          </View>
-        </Rise>
-      </View>
-      <View>
-        {mix.tracks.slice(0, PREVIEW).map((track, i) => (
-          <Rise key={track.id} order={2 + i}>
-            {row(track, i)}
-          </Rise>
-        ))}
-        {expanded && (
-          <Animated.View entering={appear} exiting={leave}>
-            {mix.tracks.slice(PREVIEW).map((track, i) => row(track, PREVIEW + i))}
-          </Animated.View>
-        )}
-        {mix.tracks.length > PREVIEW && (
-          <Animated.View layout={reflow}>
-            <ListRow
-              title={expanded ? 'Show fewer' : `Show all ${mix.tracks.length}`}
-              color="accent"
-              accessibilityState={{ expanded }}
-              onPress={() => setExpanded(!expanded)}
-            />
-          </Animated.View>
-        )}
-      </View>
-    </View>
+    <>
+      <Rise order={0}>
+        <Heading title={mix.name} detail={`${songs(ids.length)}, ${duration(length)}`} />
+      </Rise>
+      <Rise order={1} style={{ padding: space.md, paddingTop: space.xl }}>
+        <PlayKeys label="Play mix" tracks={mix.tracks} shuffleTitle="Shuffle all" shuffleTracks={tracks} />
+      </Rise>
+      <Rise order={2}>
+        <Crate
+          tracks={mix.tracks}
+          size={Math.round(Math.min(width * 0.58, height * 0.45))}
+          onPlay={(index) => engine.play(ids, index, false)}
+        />
+      </Rise>
+    </>
   );
 }
 
-function Recent({ tracks }: { tracks: Track[] }) {
-  const { reflow } = useMotion();
-  const ids = tracks.map((track) => track.id);
+function Artists({ artists }: { artists: Artist[] }) {
+  if (artists.length === 0) return null;
   return (
-    <Animated.View layout={reflow} style={{ paddingTop: space.xl, gap: space.md }}>
-      <Text variant="title" accessibilityRole="header" style={{ paddingHorizontal: space.edge }}>
-        Recently added
-      </Text>
+    <Section title="Your artists">
       <FlatList
         horizontal
-        data={tracks}
-        keyExtractor={(track) => track.id}
-        renderItem={({ item, index }) => <SongCard track={item} onPress={() => engine.play(ids, index, false)} />}
+        data={artists}
+        keyExtractor={(artist) => artist.name}
+        renderItem={({ item }) => <ArtistCard artist={item} width={156} height={232} />}
         initialNumToRender={3}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: space.edge }}
+        contentContainerStyle={{ paddingHorizontal: space.edge, gap: space.md }}
       />
-    </Animated.View>
+    </Section>
+  );
+}
+
+const COLUMN = 3;
+
+/** Three rows at a time, and the next three to the right. */
+function Recent({ tracks }: { tracks: Track[] }) {
+  const { width } = useWindowDimensions();
+  const ids = tracks.map((track) => track.id);
+  const column = Math.min(width - space.xxxl, 420);
+  return (
+    <Section title="Recently added">
+      <FlatList
+        horizontal
+        data={Array.from({ length: Math.ceil(tracks.length / COLUMN) }, (_, i) => i * COLUMN)}
+        keyExtractor={(start) => tracks[start].id}
+        renderItem={({ item: start }) => (
+          <View style={{ width: column }}>
+            {tracks.slice(start, start + COLUMN).map((track, i) => (
+              <SongRow key={track.id} track={track} onPress={() => engine.play(ids, start + i, false)} />
+            ))}
+          </View>
+        )}
+        initialNumToRender={2}
+        snapToInterval={column}
+        decelerationRate="fast"
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: space.xs }}
+      />
+    </Section>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Rise order={3} style={{ paddingTop: space.xxl, gap: space.md }}>
+      <Text variant="title" accessibilityRole="header" style={{ paddingHorizontal: space.edge }}>
+        {title}
+      </Text>
+      {children}
+    </Rise>
   );
 }

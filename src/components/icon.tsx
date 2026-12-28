@@ -5,6 +5,8 @@ import { useTheme, type ColorName } from '@/theme';
 // Material Symbols code points. The font is built into the app (see app.config.ts), so icons draw
 // with the first frame. expo-symbols loads its font from JS, which made them blink in as rows mount.
 const glyphs = {
+  album: '\ue019',
+  artist: '\ue7fd',
   back: '\ue5c4',
   close: '\ue5cd',
   chevronDown: '\ue313',

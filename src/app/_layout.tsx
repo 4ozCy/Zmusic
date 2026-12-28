@@ -76,8 +76,10 @@ function App() {
         {access === 'granted' ? (
           <>
             <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
-              {/* Its record flies in from the bar, so the rest only fades. */}
+              {/* A record or a sleeve flies in from the last screen, so the rest only fades. */}
               <Stack.Screen name="player" options={{ animation: 'fade' }} />
+              <Stack.Screen name="artist/[name]" options={{ animation: 'fade' }} />
+              <Stack.Screen name="album/[id]" options={{ animation: 'fade' }} />
               <Stack.Screen name="queue" options={{ animation: 'slide_from_bottom' }} />
               <Stack.Screen name="song/[id]" options={sheet} />
               <Stack.Screen name="sleep" options={sheet} />

@@ -7,6 +7,9 @@ export type Track = {
   title: string;
   artist: string;
   album: string;
+  albumId: string;
+  /** 1000 for each disc plus the number, or 0 when the file doesn't say. */
+  trackNumber: number;
   durationMs: number;
   dateAdded: number;
   fileName: string | null;

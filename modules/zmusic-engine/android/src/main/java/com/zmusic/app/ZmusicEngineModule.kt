@@ -253,6 +253,8 @@ class ZmusicEngineModule : Module() {
         "title" to t.title,
         "artist" to t.artist,
         "album" to t.album,
+        "albumId" to t.albumId.toString(),
+        "trackNumber" to t.trackNumber,
         "durationMs" to t.durationMs,
         "dateAdded" to t.dateAdded,
         "fileName" to t.fileName,

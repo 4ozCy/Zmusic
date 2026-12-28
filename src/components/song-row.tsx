@@ -3,9 +3,10 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useCurrentId, type Track } from 'zmusic-engine';
 
 import { IconButton } from '@/components/icon-button';
+import { PlayingBars } from '@/components/playing-bars';
 import { Sleeve } from '@/components/sleeve';
 import { Text } from '@/components/text';
-import { radius, space, type, useTheme } from '@/theme';
+import { radius, space, touch, type, useTheme } from '@/theme';
 
 /** Fixed for a given text size, so long lists can jump to a song without measuring rows. */
 export function useSongRowHeight(): number {
@@ -18,11 +19,13 @@ type SongLineProps = {
   isCurrent: boolean;
   onPress: () => void;
   onLongPress?: () => void;
+  /** Stands in for the cover, on an album where they're all the same. */
+  number?: number;
   /** The button at the end of the row. */
   children: React.ReactNode;
 };
 
-export function SongLine({ song, isCurrent, onPress, onLongPress, children }: SongLineProps) {
+export function SongLine({ song, isCurrent, onPress, onLongPress, number, children }: SongLineProps) {
   const { colors } = useTheme();
   const { title, artist } = song;
   const height = useSongRowHeight();
@@ -45,7 +48,13 @@ export function SongLine({ song, isCurrent, onPress, onLongPress, children }: So
           backgroundColor: isCurrent ? colors.pressed : undefined,
         }}
       >
-        <Sleeve song={song} isCurrent={isCurrent} />
+        {number === undefined ? (
+          <Sleeve song={song} isCurrent={isCurrent} />
+        ) : (
+          <View aria-hidden style={{ width: touch, alignItems: 'center' }}>
+            {isCurrent ? <PlayingBars /> : <Text variant="key">{number}</Text>}
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <Text variant="label" numberOfLines={1}>
             {title}
@@ -60,11 +69,12 @@ export function SongLine({ song, isCurrent, onPress, onLongPress, children }: So
   );
 }
 
-export function SongRow({ track, onPress }: { track: Track; onPress: () => void }) {
+export function SongRow({ track, number, onPress }: { track: Track; number?: number; onPress: () => void }) {
   const openOptions = () => router.push({ pathname: '/song/[id]', params: { id: track.id } });
   return (
     <SongLine
       song={track}
+      number={number}
       isCurrent={useCurrentId() === track.id}
       onPress={onPress}
       onLongPress={openOptions}
