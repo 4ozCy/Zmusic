@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { engine } from 'zmusic-engine';
 
-/** Where the song is, in ms, read twice a second while it plays. The setter shows a seek before the next read. */
-export function usePosition(id: string | null, isPlaying: boolean) {
+/** Where the song is, in ms, read each `every` ms while it plays. The setter shows a seek before the next read. */
+export function usePosition(id: string | null, isPlaying: boolean, every = 500) {
   const [position, setPosition] = useState(0);
   const [song, setSong] = useState(id);
   if (song !== id) {
@@ -19,14 +19,14 @@ export function usePosition(id: string | null, isPlaying: boolean) {
       if (!mounted) return;
       setPosition(ms);
       // Paused, the position only moves by a seek from outside (a headset, the notification).
-      timer = setTimeout(read, isPlaying ? 500 : 1000);
+      timer = setTimeout(read, isPlaying ? every : Math.max(every, 1000));
     };
     read();
     return () => {
       mounted = false;
       clearTimeout(timer);
     };
-  }, [id, isPlaying]);
+  }, [id, isPlaying, every]);
 
   return [position, setPosition] as const;
 }

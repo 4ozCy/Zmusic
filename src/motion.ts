@@ -59,6 +59,13 @@ const moving = {
 const still: Partial<typeof moving> = {};
 
 /**
+ * Add it to an animated style that moves buttons, once they're in place. While a style only moves and
+ * fades, Reanimated leaves React Native's own layout as it was (see `package.json`), and a press checks
+ * the finger against that layout. A size in the style updates it.
+ */
+export const landed = { minHeight: 0 };
+
+/**
  * How views arrive, leave and make room. Empty when the phone asks for less motion: Reanimated 4.7 has
  * its own check for that, but on Android it left views hidden or in their old place.
  */

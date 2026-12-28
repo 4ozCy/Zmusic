@@ -51,7 +51,10 @@ export function Record({ song, size, room = size, spinning, progress = -1, onWin
       onWind={({ nativeEvent }) => onWind?.(nativeEvent.turns, nativeEvent.done)}
       style={{ width: room, height: room, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Cover song={song} size={label} />
+      {/* Kept as a picture on the GPU: its letter would be drawn again at each angle. */}
+      <View renderToHardwareTextureAndroid collapsable={false}>
+        <Cover song={song} size={label} />
+      </View>
     </RecordView>
   );
 }
@@ -71,7 +74,7 @@ export function Turntable({ player, room, forward }: { player: Player; room: num
   const playing = player.isPlaying && landed === player.id;
   const size = room * 0.8;
 
-  const [position, setPosition] = usePosition(player.id, player.isPlaying);
+  const [position, setPosition] = usePosition(player.id, player.isPlaying, 1000);
   const length = Math.max(player.durationMs, 1);
   /** Where the song goes when the finger lifts. */
   const [target, setTarget] = useState<number | null>(null);
@@ -126,11 +129,13 @@ function Arm({ size, room, at }: { size: number; room: number; at: number | null
   const x = room / 2 + size * 0.46;
   const y = room / 2 - size * 0.44;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y }}>
+    // One picture on the GPU, or the shadows are blurred again each time the record behind it moves.
+    <View renderToHardwareTextureAndroid pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View
         style={{
           position: 'absolute',
-          left: -width / 2,
+          left: x - width / 2,
+          top: y,
           width,
           height: size * 0.62,
           experimental_backgroundImage: METAL,
@@ -159,8 +164,8 @@ function Arm({ size, room, at }: { size: number; room: number; at: number | null
       <View
         style={{
           position: 'absolute',
-          left: -base / 2,
-          top: -base / 2,
+          left: x - base / 2,
+          top: y - base / 2,
           width: base,
           height: base,
           padding: base * 0.27,

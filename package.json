@@ -37,6 +37,11 @@
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
+  },
   "overrides": {
     "react-dom": "19.3.0"
   }

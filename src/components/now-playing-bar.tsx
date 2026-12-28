@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable, View, type HostInstance } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -79,7 +79,8 @@ function Bar({ player }: { player: Player }) {
 /** On its own, so the time doesn't render the whole bar. */
 function SpinningCover({ player }: { player: Player }) {
   const { id, durationMs, isPlaying } = player;
-  const [position] = usePosition(id, isPlaying);
+  // Each read makes the glass draw again. The ring hardly moves in 2 s, and not at all under the player.
+  const [position] = usePosition(id, isPlaying, useIsFocused() ? 2000 : 60_000);
   return (
     <Record
       song={player}

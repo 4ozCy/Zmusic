@@ -8,6 +8,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { landed } from '@/motion';
+
 type Props = { order: number; style?: StyleProp<ViewStyle>; children: React.ReactNode };
 
 /**
@@ -21,7 +23,9 @@ export function Rise({ order, style, children }: Props) {
   }, [away, order]);
   const rise = useAnimatedStyle(() => ({
     opacity: 1 - Math.max(0, away.get()),
-    transform: [{ translateY: away.get() * 64 }, { scale: 1 - away.get() * 0.06 }],
+    // No scale: Android would draw the text again at each size.
+    transform: [{ translateY: away.get() * 64 }],
+    ...(away.get() === 0 && landed),
   }));
   return <Animated.View style={[style, rise]}>{children}</Animated.View>;
 }

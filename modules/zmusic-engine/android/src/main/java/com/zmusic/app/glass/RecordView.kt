@@ -7,8 +7,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.SweepGradient
+import android.os.Build
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -19,6 +21,7 @@ import expo.modules.kotlin.views.ExpoView
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -32,13 +35,24 @@ import kotlin.random.Random
  * With room around the disc, a halo and sparks move to the music there. With [progress], that room
  * shows how far the song is.
  *
- * Native, because a loop in Reanimated commits a new view tree for each frame.
+ * Native, because a loop in Reanimated commits a new view tree for each frame. Android draws large
+ * shapes on the CPU, so nothing here does that in each frame: the disc is a [Still], and the halo is
+ * made of triangles.
  */
 class RecordView(context: Context, appContext: AppContext) :
     ExpoView(context, appContext), Choreographer.FrameCallback {
     /** The diameter in dp. */
     var disc = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            shade()
+        }
     var vinyl = Color.BLACK
+        set(value) {
+            if (field != value) face.fresh = false
+            field = value
+        }
     var ring = Color.TRANSPARENT
     var halo = Color.TRANSPARENT
     var playing = false
@@ -56,9 +70,14 @@ class RecordView(context: Context, appContext: AppContext) :
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val face = Still(::drawFace)
+    private val sheen = Still(::drawSheen)
+
     private val blob = Path()
+    private val mesh = FloatArray(POINTS * 3 * 2)
+    private val meshColors = IntArray(POINTS * 3)
 
     private var visible = false
     private var turning = false
@@ -78,6 +97,42 @@ class RecordView(context: Context, appContext: AppContext) :
     private var held = false
     private var grip = 0f
     private var wound = 0f
+
+    /** A picture that's drawn once and kept on the GPU. From Android 10; before that, it's drawn each time. */
+    private class Still(private val picture: (Canvas, Float) -> Unit) {
+        private val node = if (Build.VERSION.SDK_INT >= 29) {
+            RenderNode("Still").apply { setUseCompositingLayer(true, null) }
+        } else {
+            null
+        }
+        var fresh = false
+
+        /** Around the canvas's origin. */
+        fun draw(canvas: Canvas, radius: Float, degrees: Float = 0f, alpha: Float = 1f) {
+            if (Build.VERSION.SDK_INT < 29 || node == null || !canvas.isHardwareAccelerated) {
+                canvas.save()
+                canvas.rotate(degrees)
+                picture(canvas, radius)
+                canvas.restore()
+                return
+            }
+            if (!fresh || !node.hasDisplayList()) {
+                fresh = true
+                val half = ceil(radius * SHADOW_REACH).toInt()
+                node.setPosition(-half, -half, half, half)
+                val recording = node.beginRecording()
+                try {
+                    recording.translate(half.toFloat(), half.toFloat())
+                    picture(recording, radius)
+                } finally {
+                    node.endRecording()
+                }
+            }
+            node.rotationZ = degrees
+            node.alpha = alpha
+            canvas.drawRenderNode(node)
+        }
+    }
 
     private class Spark {
         var direction = 0f
@@ -104,13 +159,7 @@ class RecordView(context: Context, appContext: AppContext) :
         update()
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        shade()
-    }
-
     fun update() {
-        shade()
         invalidate()
         // The phone's "remove animations" setting.
         val turn = visible && ValueAnimator.areAnimatorsEnabled() && (playing || speed > 0f)
@@ -213,12 +262,14 @@ class RecordView(context: Context, appContext: AppContext) :
         return true
     }
 
+    /** The gradients, around the middle of the disc. */
     private fun shade() {
+        face.fresh = false
+        sheen.fresh = false
         val radius = disc * density / 2
-        if (width == 0 || radius <= 0f) return
-        val (x, y) = width / 2f to height / 2f
+        if (radius <= 0f) return
         shadow.shader = RadialGradient(
-            x, y + radius * 0.05f, radius * 1.12f,
+            0f, radius * SHADOW_DROP, radius * 1.12f,
             intArrayOf(Color.argb(80, 0, 0, 0), Color.argb(80, 0, 0, 0), Color.argb(24, 0, 0, 0), Color.TRANSPARENT),
             floatArrayOf(0f, 0.84f, 0.92f, 1f), Shader.TileMode.CLAMP,
         )
@@ -228,109 +279,131 @@ class RecordView(context: Context, appContext: AppContext) :
             Color.argb(80, 130, 240, 230), Color.argb(80, 150, 140, 255), Color.argb(0, 150, 140, 255),
         )
         val at = floatArrayOf(0.06f, 0.09f, 0.115f, 0.135f, 0.155f, 0.18f, 0.21f)
-        sheen.shader = SweepGradient(x, y, band + band, at + FloatArray(at.size) { at[it] + 0.5f })
-        sheen.strokeWidth = radius * (1 - LABEL)
+        shine.shader = SweepGradient(0f, 0f, band + band, at + FloatArray(at.size) { at[it] + 0.5f })
+        shine.strokeWidth = radius * (1 - LABEL)
     }
 
     override fun dispatchDraw(canvas: Canvas) {
         val radius = disc * density / 2
-        val (x, y) = width / 2f to height / 2f
+        if (radius <= 0f) return
+        // Whole pixels, or the kept pictures turn soft.
+        val (x, y) = (width / 2).toFloat() to (height / 2).toFloat()
         val room = reach()
         canvas.save()
+        canvas.translate(x, y)
         if (dances()) {
-            drawHalo(canvas, x, y, radius, room, 1f, 0.5f)
-            drawHalo(canvas, x, y, radius, room, 0.55f, 0.8f)
-            drawSparks(canvas, x, y, radius, room)
+            drawHalo(canvas, radius, room, 1f, 0.5f)
+            drawHalo(canvas, radius, room, 0.55f, 0.8f)
+            drawSparks(canvas, radius, room)
             val swell = 1 + 0.022f * bass
-            canvas.scale(swell, swell, x, y)
-            // Short of the gradient's end, where the last pixels can come out dark.
-            canvas.drawCircle(x, y + radius * 0.05f, radius * 1.1f, shadow)
+            canvas.scale(swell, swell)
         } else if (progress >= 0f) {
-            val at = radius + room
+            val edge = radius + room - density / 2
             line.strokeWidth = 3 * density
             line.color = ring
             line.alpha = 50
-            canvas.drawCircle(x, y, at - density / 2, line)
+            canvas.drawCircle(0f, 0f, edge, line)
             line.color = ring
-            val edge = at - density / 2
-            canvas.drawArc(x - edge, y - edge, x + edge, y + edge, -90f, 360f * progress, false, line)
+            canvas.drawArc(-edge, -edge, edge, edge, -90f, 360f * progress, false, line)
         }
-        drawDisc(canvas, x, y, radius)
+        // Shows until the label has its picture.
+        fill.color = vinyl
+        canvas.drawCircle(0f, 0f, radius * 0.9f, fill)
+        // The label is a square and the vinyl covers its corners. Android 8 loses views that turn inside a round clip.
+        canvas.translate(-x, -y)
+        super.dispatchDraw(canvas)
+        canvas.translate(x, y)
+        face.draw(canvas, radius)
+        // The light sways, as the record isn't quite flat.
+        sheen.draw(canvas, radius, degrees = 7 * sin(time * 1.4f), alpha = 0.7f + 0.3f * bass)
         canvas.restore()
     }
 
     /** A soft shape around the disc: low notes push it out on one side, high ones on the other. */
-    private fun drawHalo(canvas: Canvas, x: Float, y: Float, radius: Float, room: Float, share: Float, alpha: Float) {
+    private fun drawHalo(canvas: Canvas, radius: Float, room: Float, share: Float, alpha: Float) {
         if (speed == 0f) return
-        val from = time * 0.5f
-        fun point(i: Int): Pair<Float, Float> {
-            val turn = (i % POINTS).toFloat() / POINTS
+        val triangles = Build.VERSION.SDK_INT >= 29
+        fill.color = halo
+        fill.alpha = (255 * alpha).toInt()
+        val solid = fill.color
+        blob.rewind()
+        for (i in 0 until POINTS) {
+            val turn = i.toFloat() / POINTS
             // Up the bands and back down, so the ends meet.
             val band = (1 - abs(2 * turn - 1)) * (bands.size - 1)
             val low = band.toInt().coerceAtMost(bands.size - 2)
-            val level = bands[low] + (bands[low + 1] - bands[low]) * (band - low)
+            val level = bands[low] + (bands[low + 1] - bands[low]) * smooth(band - low)
             val ripple = 0.5f + 0.5f * sin(3 * TAU * turn + time * 2.2f)
             val out = radius + room * share * speed * (0.1f + 0.14f * ripple + 0.76f * level)
-            val direction = turn * TAU + from
-            return x + out * cos(direction) to y + out * sin(direction)
+            val direction = turn * TAU + time * 0.5f
+            val (dx, dy) = cos(direction) to sin(direction)
+            if (!triangles) {
+                if (i == 0) blob.moveTo(out * dx, out * dy) else blob.lineTo(out * dx, out * dy)
+                continue
+            }
+            // From under the disc to the edge, and one more pixel to fade, or the edge is jagged.
+            for (step in 0..2) {
+                val at = i * 3 + step
+                val from = when (step) { 0 -> radius * 0.95f; 1 -> out - 0.5f; else -> out + 1f }
+                mesh[at * 2] = from * dx
+                mesh[at * 2 + 1] = from * dy
+                meshColors[at] = if (step == 2) solid and 0xFFFFFF else solid
+            }
         }
-        blob.rewind()
-        var (px, py) = point(0)
-        val (sx, sy) = point(POINTS - 1)
-        blob.moveTo((px + sx) / 2, (py + sy) / 2)
-        for (i in 1..POINTS) {
-            val (nx, ny) = point(i)
-            blob.quadTo(px, py, (px + nx) / 2, (py + ny) / 2)
-            px = nx
-            py = ny
+        if (triangles) {
+            fill.color = Color.WHITE
+            canvas.drawVertices(
+                Canvas.VertexMode.TRIANGLES, mesh.size, mesh, 0, null, 0, meshColors, 0, TRIANGLES, 0, TRIANGLES.size, fill,
+            )
+        } else {
+            blob.close()
+            canvas.drawPath(blob, fill)
         }
-        blob.close()
-        fill.color = halo
-        fill.alpha = (255 * alpha).toInt()
-        canvas.drawPath(blob, fill)
     }
 
-    private fun drawSparks(canvas: Canvas, x: Float, y: Float, radius: Float, room: Float) {
+    private fun drawSparks(canvas: Canvas, radius: Float, room: Float) {
         fill.color = ring
         for (spark in sparks) {
             if (spark.life <= 0f) continue
             val out = radius + room * spark.away.coerceAtMost(1f)
             fill.alpha = (255 * spark.life).toInt()
-            canvas.drawCircle(x + out * cos(spark.direction), y + out * sin(spark.direction), spark.size * spark.life, fill)
+            canvas.drawCircle(out * cos(spark.direction), out * sin(spark.direction), spark.size * spark.life, fill)
         }
     }
 
-    private fun drawDisc(canvas: Canvas, x: Float, y: Float, radius: Float) {
-        fill.color = vinyl
-        canvas.drawCircle(x, y, radius, fill)
-        // The label is a square and the vinyl covers its corners. Android 8 loses views that turn inside a round clip.
-        super.dispatchDraw(canvas)
-        val middle = radius * (1 + LABEL) / 2
+    /** The disc with a hole for the label. */
+    private fun drawFace(canvas: Canvas, radius: Float) {
+        if (dances()) {
+            // Short of the gradient's end, where the last pixels can come out dark.
+            shadow.strokeWidth = radius * 0.25f
+            canvas.drawCircle(0f, radius * SHADOW_DROP, radius * (SHADOW_REACH - SHADOW_DROP - 0.125f), shadow)
+        }
         line.color = vinyl
         line.strokeWidth = radius * (1 - LABEL)
-        canvas.drawCircle(x, y, middle, line)
+        canvas.drawCircle(0f, 0f, radius * (1 + LABEL) / 2, line)
         line.strokeWidth = density * 0.75f
         val grooves = (radius * (1 - LABEL) / (3.2f * density)).toInt()
         for (i in 1 until grooves) {
             // Each fifth one is a gap between two songs.
             line.color = if (i % 5 == 0) Color.argb(120, 0, 0, 0) else white(0.09f)
-            canvas.drawCircle(x, y, radius * (LABEL + (1 - LABEL) * i / grooves), line)
+            canvas.drawCircle(0f, 0f, radius * (LABEL + (1 - LABEL) * i / grooves), line)
         }
-        // The light sways, as the record isn't quite flat.
-        canvas.save()
-        canvas.rotate(7 * sin(time * 1.4f), x, y)
-        sheen.alpha = (180 + 75 * bass).toInt()
+        line.color = white(0.3f)
+        canvas.drawCircle(0f, 0f, radius - line.strokeWidth / 2, line)
+        fill.color = vinyl
+        canvas.drawCircle(0f, 0f, radius * 0.045f, fill)
+        canvas.drawCircle(0f, 0f, radius * 0.045f, line)
+    }
+
+    private fun drawSheen(canvas: Canvas, radius: Float) {
+        val middle = radius * (1 + LABEL) / 2
         // Only the bands: a full circle shows a line where the gradient's ends meet.
         for (start in intArrayOf(21, 201)) {
-            canvas.drawArc(x - middle, y - middle, x + middle, y + middle, start.toFloat(), 55f, false, sheen)
+            canvas.drawArc(-middle, -middle, middle, middle, start.toFloat(), 55f, false, shine)
         }
-        canvas.restore()
-        line.color = white(0.3f)
-        canvas.drawCircle(x, y, radius - line.strokeWidth / 2, line)
-        fill.color = vinyl
-        canvas.drawCircle(x, y, radius * 0.045f, fill)
-        canvas.drawCircle(x, y, radius * 0.045f, line)
     }
+
+    private fun smooth(share: Float) = share * share * (3 - 2 * share)
 
     private fun white(alpha: Float) = Color.argb((alpha * 255).toInt(), 255, 255, 255)
 
@@ -348,8 +421,22 @@ class RecordView(context: Context, appContext: AppContext) :
         /** Seconds to get most of the way to full speed. */
         const val INERTIA = 0.45f
         const val TAU = 2 * PI.toFloat()
-        const val POINTS = 42
+        const val POINTS = 90
         const val SPARKS = 36
+
+        /** Where the shadow's middle is below the disc's, and where it ends, in radii. */
+        const val SHADOW_DROP = 0.05f
+        const val SHADOW_REACH = 1.15f
+
+        /** Two rings of quads between the halo's three circles of points. */
+        val TRIANGLES = ShortArray(POINTS * 12).also { corners ->
+            var at = 0
+            for (i in 0 until POINTS) for (step in 0..1) {
+                val a = i * 3 + step
+                val b = (i + 1) % POINTS * 3 + step
+                for (corner in intArrayOf(a, a + 1, b, b, a + 1, b + 1)) corners[at++] = corner.toShort()
+            }
+        }
 
         /** Degrees the finger can slip before it turns the record, and between two ticks you feel. */
         const val SLOP = 4f

@@ -10,10 +10,17 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import kotlin.math.ceil
 
-/** Draws a picture the way a thick, rounded pane shows it: soft, richer in color, bent near the edge. */
+/**
+ * Draws a picture the way a thick, rounded pane shows it: soft, richer in color, bent near the edge.
+ *
+ * It works at half size, on a quarter of the pixels: a pane draws again in each frame of a scroll, and
+ * the blur takes out the detail that's lost.
+ */
 @RequiresApi(31)
-internal class GlassOptics(private val density: Float) {
+internal class GlassOptics(screenDensity: Float) {
+    private val density = screenDensity * SCALE
     private val node = RenderNode("Glass")
     private val blur = BLUR * density
 
@@ -26,18 +33,21 @@ internal class GlassOptics(private val density: Float) {
         val size = Triple(width, height, radius)
         if (made != size) {
             made = size
-            node.setPosition(0, 0, width + 2 * margin, height + 2 * margin)
-            node.setRenderEffect(effect(width.toFloat(), height.toFloat(), radius))
+            val (w, h) = width * SCALE to height * SCALE
+            node.setPosition(0, 0, ceil(w).toInt() + 2 * margin, ceil(h).toInt() + 2 * margin)
+            node.setRenderEffect(effect(w, h, radius * SCALE))
         }
         val recording = node.beginRecording()
         try {
             recording.translate(margin.toFloat(), margin.toFloat())
+            recording.scale(SCALE, SCALE)
             recording.concat(toGlass)
             recording.drawRenderNode(picture)
         } finally {
             node.endRecording()
         }
         canvas.save()
+        canvas.scale(1 / SCALE, 1 / SCALE)
         canvas.translate(-margin.toFloat(), -margin.toFloat())
         canvas.drawRenderNode(node)
         canvas.restore()
@@ -60,6 +70,7 @@ internal class GlassOptics(private val density: Float) {
     }
 
     private companion object {
+        const val SCALE = 0.5f
         const val BLUR = 6f
         const val SATURATION = 1.5f
         const val BEVEL = 22f

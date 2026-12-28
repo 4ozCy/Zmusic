@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -8,7 +9,7 @@ import { useTheme } from '@/theme';
 import { hash } from '@/utils/library';
 
 const DRIFT = 700;
-const TRAVEL = 1400;
+const TRAVEL = 1000;
 
 /**
  * The background of each screen: two large discs in the colors of the artist that plays. Each song
@@ -21,10 +22,11 @@ export function Aura({ source = 0.85 }: { /** Where the wave starts, as a share 
   const size = Math.max(width, height) * 0.6;
   const id = useCurrentId();
   const reducedMotion = useReducedMotion();
+  const isFocused = useIsFocused();
   const seed = id && !reducedMotion ? hash(id) : 0;
   const [wave, setWave] = useState({ id, count: 0 });
-  // Not for the song that was loaded when the app opened.
-  if (id !== undefined && id !== wave.id) setWave({ id, count: wave.count + (wave.id ? 1 : 0) });
+  // Not for the song that was loaded when the app opened, and not under another screen.
+  if (id !== undefined && id !== wave.id) setWave({ id, count: wave.count + (wave.id && isFocused ? 1 : 0) });
   /** One of five steps from 0 to `far`. */
   const step = (shift: number, far: number) => (((seed >>> shift) % 5) / 4) * far * size;
   return (
@@ -68,6 +70,8 @@ function Disc({ size, style, ...props }: { color: string; size: number; style: V
 }
 
 function Wash({ color, style }: { color: string; style: ViewStyle }) {
+  // Under another screen, moving it is work that nobody sees.
+  const isFocused = useIsFocused();
   return (
     <Animated.View
       style={[
@@ -75,7 +79,7 @@ function Wash({ color, style }: { color: string; style: ViewStyle }) {
         {
           backgroundColor: color,
           transitionProperty: ['backgroundColor', 'transform'],
-          transitionDuration: [DRIFT, TRAVEL],
+          transitionDuration: isFocused ? [DRIFT, TRAVEL] : 0,
           transitionTimingFunction: easeOut,
         },
       ]}
