@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { engine, useEngine } from 'zmusic-engine';
 
 import { useMusicAccess } from '@/hooks/use-music-access';
-import { MusicAccess } from '@/screens/music-access';
+import { Welcome } from '@/screens/welcome';
 import { Paint, poster, useTheme } from '@/theme';
 import { signature } from '@/utils/library';
 
@@ -88,7 +88,7 @@ function App() {
             <UpdatePrompt />
           </>
         ) : (
-          <MusicAccess blocked={access === 'blocked'} onAllow={request} />
+          <Welcome blocked={access === 'blocked'} onAllow={request} />
         )}
       </ThemeProvider>
     </GestureHandlerRootView>
