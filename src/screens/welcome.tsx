@@ -85,7 +85,8 @@ export function Welcome({ blocked, leaving, onAllow, onGone }: Props) {
               {[...NAME].map((letter, i) => (
                 <Rise key={i} order={i}>
                   <Text variant="poster" allowFontScaling={false} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
-                    {letter}
+                    {/* Android cuts the c off at the edge of its box. The space makes room. */}
+                    {letter === 'c' ? 'c\u00A0' : letter}
                   </Text>
                 </Rise>
               ))}
