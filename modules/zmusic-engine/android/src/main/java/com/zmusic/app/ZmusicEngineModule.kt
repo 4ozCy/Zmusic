@@ -98,7 +98,7 @@ class ZmusicEngineModule : Module() {
         state("bugLog") { BugLog.entries.map { list -> list.map(::logMap) } }
 
         Constant("eqBands") { List(EQ_BAND_COUNT, ::eqBandLabel) }
-        Constant("eqPresets") { EqPreset.entries.map { it.label } }
+        Constant("eqPresets") { EqPreset.entries.map { mapOf("label" to it.label, "gainsDb" to it.gainsDb) } }
 
         // JS calls this when the app opens and each time it comes back to the front.
         command("wake") {

@@ -83,7 +83,7 @@ type EngineEvents = { [K in keyof EngineState]: (event: { value: EngineState[K] 
 
 declare class ZmusicEngine extends NativeModule<EngineEvents> {
   readonly eqBands: string[];
-  readonly eqPresets: string[];
+  readonly eqPresets: { label: string; gainsDb: number[] }[];
 
   /** Call on launch and on each return to the app: picks up new files and checks for updates. */
   wake(): void;
@@ -192,3 +192,23 @@ type RecordViewProps = ViewProps & {
 
 /** A record that turns while `playing`, with its child as the label. With room around it, it moves to the music. */
 export const RecordView = requireNativeView<RecordViewProps>('ZmusicGlass', 'RecordView');
+
+type FaderBoardProps = ViewProps & {
+  gains: number[];
+  on: boolean;
+  playing: boolean;
+  /** The faders and what's written on them. */
+  fill: string;
+  ink: string;
+  /** Text outside the faders. */
+  text: string;
+  track: string;
+  /** The faders while the equalizer is off. */
+  rest: string;
+  fontFamily: string;
+  /** For each fader a finger sets, and once with `held` false when it lifts. */
+  onSet: (event: { nativeEvent: { band: number; db: number; held: boolean } }) => void;
+};
+
+/** The equalizer's ten faders. One stroke across them sets them all, and the music moves inside them. */
+export const FaderBoard = requireNativeView<FaderBoardProps>('ZmusicGlass', 'FaderBoard');

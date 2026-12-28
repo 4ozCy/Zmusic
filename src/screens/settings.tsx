@@ -34,7 +34,7 @@ export function Settings() {
       )}
       <ListRow
         title="Equalizer"
-        detail={equalizer?.enabled ? (equalizer.preset ?? 'Your own settings') : 'Off'}
+        detail={equalizer?.enabled ? (equalizer.preset ?? 'Custom') : 'Off'}
         trailing={chevron}
         onPress={() => router.push('/equalizer')}
       />

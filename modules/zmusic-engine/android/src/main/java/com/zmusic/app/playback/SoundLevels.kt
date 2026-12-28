@@ -129,6 +129,16 @@ class SoundLevels {
         private const val FADE = 0.9985f
 
         val shared = SoundLevels()
+
+        /**
+         * The level at [share] of the way from low to high.
+         * shortcut: the equalizer's ten bands read these eight, measure ten if they should match to the hertz.
+         */
+        fun at(levels: FloatArray, share: Float): Float {
+            val place = share * (levels.size - 1)
+            val low = place.toInt().coerceAtMost(levels.size - 2)
+            return levels[low] + (levels[low + 1] - levels[low]) * (place - low)
+        }
     }
 }
 

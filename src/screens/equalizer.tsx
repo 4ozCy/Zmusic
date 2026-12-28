@@ -1,103 +1,163 @@
-import { ScrollView, View } from 'react-native';
+import { AndroidHaptics, performAndroidHapticsAsync } from 'expo-haptics';
+import { useState } from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { engine, useEngine } from 'zmusic-engine';
+import { engine, FaderBoard, useEngine } from 'zmusic-engine';
 
-import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
-import { EqBand } from '@/components/eq-band';
-import { Slider } from '@/components/slider';
-import { SwitchRow } from '@/components/switch-row';
+import { FillKey } from '@/components/fill-key';
+import { Page } from '@/components/page';
+import { PRESET_WIDTH, PresetKey } from '@/components/preset-key';
+import { Rise } from '@/components/rise';
+import { SwitchLook } from '@/components/switch-row';
 import { Text } from '@/components/text';
-import { space } from '@/theme';
+import { displayFamily, space, touch, useTheme } from '@/theme';
 import { decibels } from '@/utils/format';
 
-const halfStep = (db: number) => Math.round(db * 2) / 2;
+const LIMIT = 12;
+
+/** "31" -> "31 Hz", "16k" -> "16 kHz" */
+const hertz = (band: string) => (band.endsWith('k') ? `${band.slice(0, -1)} kHz` : `${band} Hz`);
 
 export function Equalizer() {
+  const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const eq = useEngine('equalizer');
+  const playing = useEngine('player')?.isPlaying ?? false;
+  /** The fader under the finger. The title reads it out, as the finger covers it. */
+  const [held, setHeld] = useState<{ band: number; db: number } | null>(null);
   if (!eq) return null;
-  return (
-    <ScrollView contentContainerStyle={{ gap: space.xl, paddingBottom: insets.bottom + space.xl }}>
-      <SwitchRow
-        title="Use equalizer"
-        detail={eq.enabled ? (eq.preset ?? 'Your own settings') : 'Off. Moving a slider turns it on.'}
-        value={eq.enabled}
-        onChange={(on) => engine.setEqEnabled(on)}
-      />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.edge }}
+
+  const wide = width > height;
+  const chosen = engine.eqPresets.findIndex(({ label }) => label === eq.preset);
+  const untouched = eq.preset === 'Flat' && eq.bassDb === 0 && eq.preampDb === 0;
+
+  const board = (
+    <Rise order={0} style={{ flex: 1, minHeight: wide ? undefined : 240, paddingHorizontal: space.md }}>
+      <FaderBoard
+        style={{ flex: 1, flexDirection: 'row' }}
+        gains={eq.gainsDb}
+        on={eq.enabled}
+        playing={playing}
+        fill={colors.accent}
+        ink={colors.onAccent}
+        text={colors.text}
+        track={colors.pressed}
+        rest={colors.line}
+        fontFamily={displayFamily}
+        onSet={({ nativeEvent: { band, db, held } }) => {
+          setHeld(held ? { band, db } : null);
+          if (held) engine.setEqBand(band, db);
+        }}
       >
-        {engine.eqPresets.map((preset) => (
-          <Chip key={preset} title={preset} selected={preset === eq.preset} onPress={() => engine.setEqPreset(preset)} />
-        ))}
-      </ScrollView>
-      <View style={{ flexDirection: 'row', paddingHorizontal: space.md, opacity: eq.enabled ? 1 : 0.5 }}>
-        {engine.eqBands.map((frequency, band) => (
-          <EqBand
-            key={frequency}
-            frequency={frequency}
-            db={eq.gainsDb[band]}
-            onChange={(db) => engine.setEqBand(band, db)}
-          />
-        ))}
-      </View>
-      <Level
-        title="Bass boost"
-        db={eq.bassDb}
-        min={0}
-        max={10}
-        onChange={(db) => engine.setEqBass(db)}
-      />
-      <Level
-        title="Preamp"
-        detail="Turn this down if loud songs crackle."
-        db={eq.preampDb}
-        min={-12}
-        max={6}
-        onChange={(db) => engine.setEqPreamp(db)}
-      />
-      <View style={{ paddingHorizontal: space.edge, alignItems: 'flex-start' }}>
-        <Button title="Reset all" variant="secondary" onPress={() => engine.resetEq()} />
-      </View>
-    </ScrollView>
+        {engine.eqBands.map((band, i) => {
+          const db = eq.gainsDb[i];
+          return (
+            <View
+              key={band}
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel={hertz(band)}
+              accessibilityValue={{ text: decibels(db) }}
+              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+              onAccessibilityAction={({ nativeEvent }) =>
+                engine.setEqBand(i, Math.min(LIMIT, Math.max(-LIMIT, db + (nativeEvent.actionName === 'increment' ? 1 : -1))))
+              }
+              style={{ flex: 1 }}
+            />
+          );
+        })}
+      </FaderBoard>
+    </Rise>
+  );
+
+  const controls = (
+    <>
+      <Rise order={1}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          // Opens at the preset in use, with a bit of the one before it.
+          contentOffset={{ x: Math.max(0, chosen * (PRESET_WIDTH + space.sm) - 48), y: 0 }}
+          contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.md }}
+        >
+          {engine.eqPresets.map(({ label, gainsDb }) => (
+            <PresetKey
+              key={label}
+              title={label}
+              gainsDb={gainsDb}
+              selected={label === eq.preset}
+              onPress={() => engine.setEqPreset(label)}
+            />
+          ))}
+        </ScrollView>
+      </Rise>
+      <Rise order={2} style={{ paddingHorizontal: space.md, gap: space.sm }}>
+        <Level title="Bass boost" db={eq.bassDb} min={0} max={10} onChange={(db) => engine.setEqBass(db)} />
+        <Level title="Preamp" db={eq.preampDb} min={-12} max={6} onChange={(db) => engine.setEqPreamp(db)} />
+        <View style={{ minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.sm }}>
+          <Text variant="small" color="secondary" style={{ flex: 1 }}>
+            If loud songs crackle, turn the preamp down.
+          </Text>
+          {!untouched && <Chip title="Reset all" onPress={() => engine.resetEq()} />}
+        </View>
+      </Rise>
+    </>
+  );
+
+  return (
+    <Page
+      still
+      over={held ? hertz(engine.eqBands[held.band]) : 'Equalizer'}
+      title={held ? decibels(held.db) : eq.enabled ? (eq.preset ?? 'Custom') : 'Off'}
+      trailing={
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Equalizer"
+          accessibilityState={{ checked: eq.enabled }}
+          onPress={() => engine.setEqEnabled(!eq.enabled)}
+          style={{ minWidth: 64, minHeight: touch, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <SwitchLook value={eq.enabled} />
+        </Pressable>
+      }
+    >
+      {wide ? (
+        <View style={{ flex: 1, flexDirection: 'row', paddingBottom: insets.bottom + space.sm }}>
+          {board}
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.md }}>
+            {controls}
+          </ScrollView>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ flexGrow: 1, gap: space.lg, paddingBottom: insets.bottom + space.sm }}>
+          {board}
+          {controls}
+        </ScrollView>
+      )}
+    </Page>
   );
 }
 
-type LevelProps = {
-  title: string;
-  detail?: string;
-  db: number;
-  min: number;
-  max: number;
-  onChange: (db: number) => void;
-};
+type LevelProps = { title: string; db: number; min: number; max: number; onChange: (db: number) => void };
 
-function Level({ title, detail, db, min, max, onChange }: LevelProps) {
+function Level({ title, db, min, max, onChange }: LevelProps) {
   return (
-    <View style={{ paddingHorizontal: space.edge }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.lg }}>
-        <Text variant="label">{title}</Text>
-        <Text color="secondary">
-          {decibels(db)}
-        </Text>
-      </View>
-      {detail && (
-        <Text variant="small" color="secondary">
-          {detail}
-        </Text>
-      )}
-      <Slider
-        label={title}
-        value={db}
-        min={min}
-        max={max}
-        onChange={(value) => {
-          if (halfStep(value) !== db) onChange(halfStep(value));
-        }}
-      />
-    </View>
+    <FillKey
+      inScroll
+      label={title}
+      valueText={decibels(db)}
+      left={title}
+      right={decibels(db)}
+      share={(db - min) / (max - min)}
+      stops={(max - min) * 2}
+      onDrag={(share) => {
+        const next = Math.round((min + share * (max - min)) * 2) / 2;
+        onChange(next);
+        performAndroidHapticsAsync(next === 0 ? AndroidHaptics.Segment_Tick : AndroidHaptics.Segment_Frequent_Tick);
+      }}
+      onNudge={(by) => onChange(Math.min(max, Math.max(min, db + by)))}
+    />
   );
 }

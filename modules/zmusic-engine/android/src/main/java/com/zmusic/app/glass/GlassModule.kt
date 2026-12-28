@@ -1,6 +1,7 @@
 package com.zmusic.app.glass
 
 import android.graphics.Color
+import com.facebook.react.common.assets.ReactFontManager
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -29,6 +30,23 @@ class GlassModule : Module() {
             Prop("windable") { view: RecordView, windable: Boolean -> view.windable = windable }
             Events("onWind")
             OnViewDidUpdateProps { view: RecordView -> view.update() }
+        }
+
+        View(FaderBoard::class) {
+            Name("FaderBoard")
+            Prop("gains") { view: FaderBoard, gains: List<Float> -> view.gains = gains }
+            Prop("on") { view: FaderBoard, on: Boolean -> view.on = on }
+            Prop("playing") { view: FaderBoard, playing: Boolean -> view.playing = playing }
+            Prop("fill") { view: FaderBoard, color: Color -> view.fill = color.toArgb() }
+            Prop("ink") { view: FaderBoard, color: Color -> view.ink = color.toArgb() }
+            Prop("text") { view: FaderBoard, color: Color -> view.text = color.toArgb() }
+            Prop("track") { view: FaderBoard, color: Color -> view.track = color.toArgb() }
+            Prop("rest") { view: FaderBoard, color: Color -> view.rest = color.toArgb() }
+            Prop("fontFamily") { view: FaderBoard, name: String ->
+                view.typeface = ReactFontManager.getInstance().getTypeface(name, 800, false, view.context.assets)
+            }
+            Events("onSet")
+            OnViewDidUpdateProps { view: FaderBoard -> view.update() }
         }
     }
 }

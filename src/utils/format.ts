@@ -61,7 +61,7 @@ export function posterSize(title: string, width: number, height: number): number
   return 28;
 }
 
-export function signed(db: number): string {
+function signed(db: number): string {
   if (db === 0) return '0';
   return `${db > 0 ? '+' : '−'}${Math.abs(db)}`;
 }

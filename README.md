@@ -14,7 +14,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 - **Search:** titles, artists and albums. "beyonce" finds "Beyoncé".
 - **Player:** a record that turns while the music plays, with the song's cover as its label, the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
-- **Equalizer:** ten bands from 31 Hz to 16 kHz, eleven presets, bass boost and preamp. The engine filters the audio itself, so the bands are the same on each phone.
+- **Equalizer:** ten faders from 31 Hz to 16 kHz. Draw across them with one finger to shape the sound, or pick one of eleven presets by its picture. There's a bass boost and a preamp too. The engine filters the audio itself, so the bands are the same on each phone.
 - **Bluetooth volume shortcuts:** press volume up twice for the next song, down twice for the previous one, or up three times to play or pause. The phone's own volume buttons count too. You can turn this off in Settings.
 - **Bug log:** crashes, playback errors and scan failures, stored on your phone. Open it from Settings.
 
@@ -32,7 +32,8 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - Records in lists and on pages stand still. A turning one would make each pane of glass over it blur again in each frame.
 - Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song, and a wave of color runs over them. If your phone asks for less motion, songs change in place and the record stands still.
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
-- Switches and the equalizer's sliders are native Jetpack Compose controls from `@expo/ui`.
+- The equalizer's board is a native view too. The music moves inside each fader, up to the knob you set.
+- Switches are native Jetpack Compose controls from `@expo/ui`.
 - Type sizes and spacing live in `src/theme.ts`, colors in `src/utils/palette.ts`. A test checks that text stays readable on the glass.
 
 ## Code
@@ -41,7 +42,7 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 src/
   app/          routes, one file per screen
   screens/      what each route shows
-  components/   shared pieces: rows, buttons, sliders, glass
+  components/   shared pieces: rows, buttons, keys, glass
   hooks/        permission, sleep countdown, error badge
   utils/        formatting, daily mix, search, with tests
   theme.ts      type, spacing, the theme hook
