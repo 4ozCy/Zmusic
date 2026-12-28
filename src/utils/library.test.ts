@@ -68,6 +68,8 @@ test('the wall fills each row, gives long titles their own and keeps play order'
   assert.deepEqual(tiles.map((tile) => tile.track), ordered);
   assert.deepEqual(tiles.map((tile) => tile.index), list.map((_, i) => i));
   assert.deepEqual(wall([], 300, 10, () => 90).rows, []);
+  // More of them side by side on a wide screen.
+  assert.deepEqual(wall(list, 800, 10, () => 90).rows.map(({ columns }) => columns.map((c) => c.tiles.length)), [[1, 2, 1, 2], [1, 1, 1]]);
 });
 
 test('search matches words in any field, without accents', () => {

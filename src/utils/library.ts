@@ -50,7 +50,10 @@ export type WallRow = { key: string; tall: boolean; columns: { width: number; ti
 
 /** Songs per column. The wall goes round these, and takes a later one where titles need more room. */
 const SHAPES = [[1, 2], [1, 1], [2, 1], [1]];
-/** The narrowest column, as a share of the wall. */
+/** For a phone on its side, or a tablet. */
+const WIDE_SHAPES = [[1, 2, 1, 2], [1, 1, 1], [2, 1, 2, 1], [1, 1]];
+const WIDE = 560;
+/** The narrowest column, as a share of a wall with two. */
 const NARROW = 0.38;
 
 /**
@@ -61,12 +64,15 @@ export function wall(tracks: Track[], room: number, gap: number, need: (track: T
   const groups = groupBy(tracks, (track) => letterOf(track.title));
   const letters = [...groups.keys()].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a < b ? -1 : 1));
   const ordered = letters.flatMap((letter) => groups.get(letter)!);
-  const needs = ordered.map((track) => Math.max(need(track), room * NARROW));
+  const wide = room > WIDE;
+  const shapes = wide ? WIDE_SHAPES : SHAPES;
+  const least = (room * NARROW) / (wide ? 2 : 1);
+  const needs = ordered.map((track) => Math.max(need(track), least));
 
   const rows: WallRow[] = [];
   const starts: { letter: string; row: number }[] = [];
   for (let next = 0, turn = 0; next < ordered.length; turn++) {
-    for (const shape of [SHAPES[turn % SHAPES.length], [1, 1], [1]]) {
+    for (const shape of [shapes[turn % shapes.length], [1, 1], [1]]) {
       let end = next;
       const columns = shape.map((count) => {
         const from = end;

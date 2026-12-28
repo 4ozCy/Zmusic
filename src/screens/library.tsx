@@ -121,7 +121,7 @@ function Songs({ tracks }: { tracks: Track[] }) {
                       track={track}
                       width={width}
                       height={tall ? 2 * height + space.sm : height}
-                      shape={tall ? 'tall' : item.columns.length === 1 ? 'wide' : 'small'}
+                      tall={tall}
                       turn={turn}
                       onPress={() => engine.play(ids, index, false)}
                     />
