@@ -44,52 +44,50 @@ export function letterOf(title: string): string {
   return first >= 'A' && first <= 'Z' ? first : /\p{L}/u.test(first) ? first : '#';
 }
 
-export type WallBrick =
-  | { kind: 'letter'; letter: string; width: number }
-  | { kind: 'song'; track: Track; index: number; width: number };
-export type WallRow = { key: string; bricks: WallBrick[] };
+export type WallTile = { track: Track; index: number };
+/** Side by side. A column with one tile next to a column with two makes that one tall. */
+export type WallRow = { key: string; tall: boolean; columns: { width: number; tiles: WallTile[] }[] };
 
-type WallSizes = { room: number; gap: number; letter: number; song: (track: Track) => number };
+/** Songs per column. The wall goes round these, and takes a later one where titles need more room. */
+const SHAPES = [[1, 2], [1, 1], [2, 1], [1]];
+/** The narrowest column, as a share of the wall. */
+const NARROW = 0.38;
 
 /**
- * The library as rows of bricks from A to Z. A song gets the width it asks for, and the songs of a row
- * share what's left. A letter stands before its first song. `ordered` is the order on screen, which is
- * also the order it plays in, and `starts` has the row each letter is in.
+ * The library from A to Z as a mosaic. `need` is the width a song's title asks for. `ordered` is the
+ * order on screen, which is also the order it plays in, and `starts` has the row each letter begins in.
  */
-export function wall(tracks: Track[], sizes: WallSizes) {
-  const { room, gap } = sizes;
+export function wall(tracks: Track[], room: number, gap: number, need: (track: Track) => number) {
   const groups = groupBy(tracks, (track) => letterOf(track.title));
   const letters = [...groups.keys()].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a < b ? -1 : 1));
+  const ordered = letters.flatMap((letter) => groups.get(letter)!);
+  const needs = ordered.map((track) => Math.max(need(track), room * NARROW));
 
   const rows: WallRow[] = [];
-  const ordered: Track[] = [];
   const starts: { letter: string; row: number }[] = [];
-  /** What's left of the last row. */
-  let left = 0;
-  const fill = () => {
-    const songs = rows.at(-1)?.bricks.filter((brick) => brick.kind === 'song') ?? [];
-    const total = songs.reduce((sum, { width }) => sum + width, 0);
-    for (const brick of songs) brick.width += (left * brick.width) / total;
-  };
-  for (const letter of letters) {
-    groups.get(letter)!.forEach((track, i) => {
-      const bricks: WallBrick[] = i === 0 ? [{ kind: 'letter', letter, width: sizes.letter }] : [];
-      const before = i === 0 ? sizes.letter + gap : 0;
-      const width = Math.min(sizes.song(track), room - before);
-      bricks.push({ kind: 'song', track, index: ordered.length, width });
-      if (rows.length === 0 || gap + before + width > left) {
-        fill();
-        rows.push({ key: track.id, bricks });
-        left = room - before - width;
-      } else {
-        rows[rows.length - 1].bricks.push(...bricks);
-        left -= gap + before + width;
+  for (let next = 0, turn = 0; next < ordered.length; turn++) {
+    for (const shape of [SHAPES[turn % SHAPES.length], [1, 1], [1]]) {
+      let end = next;
+      const columns = shape.map((count) => {
+        const from = end;
+        end += count;
+        const tiles = ordered.slice(from, end).map((track, i) => ({ track, index: from + i }));
+        return { width: Math.max(...needs.slice(from, end)), tiles };
+      });
+      const space = room - gap * (columns.length - 1);
+      const asked = columns.reduce((sum, { width }) => sum + width, 0);
+      // One song alone gets the whole row, however long its title is.
+      if (end > ordered.length || (columns.length > 1 && asked > space)) continue;
+      for (const column of columns) column.width *= space / asked;
+      for (const { track } of columns.flatMap(({ tiles }) => tiles)) {
+        const letter = letterOf(track.title);
+        if (starts.at(-1)?.letter !== letter) starts.push({ letter, row: rows.length });
       }
-      if (i === 0) starts.push({ letter, row: rows.length - 1 });
-      ordered.push(track);
-    });
+      rows.push({ key: ordered[next].id, tall: end - next > columns.length, columns });
+      next = end;
+      break;
+    }
   }
-  fill();
   return { rows, ordered, starts };
 }
 

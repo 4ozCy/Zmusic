@@ -41,23 +41,33 @@ test('letters', () => {
   assert.equal(letterOf(''), '#');
 });
 
-test('the wall fills each row and keeps play order', () => {
-  const list = [track(1, 'Alpha'), track(2, 'Beta'), track(3, 'Édith'), track(4, '1999'), track(5, 'Endless')];
-  const sizes = { room: 300, gap: 10, letter: 40, song: ({ title }: Track) => (title === 'Endless' ? 900 : 90) };
-  const { rows, ordered, starts } = wall(list, sizes);
-  assert.deepEqual(ordered.map((t) => t.title), ['1999', 'Alpha', 'Beta', 'Édith', 'Endless']);
-  assert.deepEqual(rows.map(({ bricks }) => bricks.map((b) => (b.kind === 'letter' ? b.letter : b.track.title))), [
-    ['#', '1999', 'A', 'Alpha'],
-    ['B', 'Beta', 'E', 'Édith'],
-    ['Endless'],
+test('the wall fills each row, gives long titles their own and keeps play order', () => {
+  const list = ['Alpha', 'Beta', 'Édith', '1999', 'Endless', 'Zinc', 'Fern', 'Gold', 'Halo'].map((title, i) => track(i, title));
+  const { rows, ordered, starts } = wall(list, 300, 10, ({ title }) => (title === 'Endless' ? 900 : 90));
+  const titles = rows.map(({ columns }) => columns.map(({ tiles }) => tiles.map((tile) => tile.track.title)));
+  assert.deepEqual(titles, [
+    [['1999'], ['Alpha', 'Beta']],
+    [['Édith']],
+    [['Endless']],
+    [['Fern']],
+    [['Gold'], ['Halo', 'Zinc']],
   ]);
-  assert.deepEqual(starts, [{ letter: '#', row: 0 }, { letter: 'A', row: 0 }, { letter: 'B', row: 1 }, { letter: 'E', row: 1 }]);
-  for (const { bricks } of rows) {
-    const width = bricks.reduce((sum, brick) => sum + brick.width, 0) + 10 * (bricks.length - 1);
+  assert.deepEqual(rows.map((row) => row.tall), [true, false, false, false, true]);
+  assert.deepEqual(starts.slice(0, 5), [
+    { letter: '#', row: 0 },
+    { letter: 'A', row: 0 },
+    { letter: 'B', row: 0 },
+    { letter: 'E', row: 1 },
+    { letter: 'F', row: 3 },
+  ]);
+  for (const { columns } of rows) {
+    const width = columns.reduce((sum, column) => sum + column.width, 0) + 10 * (columns.length - 1);
     assert.equal(Math.round(width), 300);
-    for (const brick of bricks) if (brick.kind === 'song') assert.equal(ordered[brick.index], brick.track);
   }
-  assert.deepEqual(wall([], sizes).rows, []);
+  const tiles = rows.flatMap(({ columns }) => columns.flatMap((column) => column.tiles));
+  assert.deepEqual(tiles.map((tile) => tile.track), ordered);
+  assert.deepEqual(tiles.map((tile) => tile.index), list.map((_, i) => i));
+  assert.deepEqual(wall([], 300, 10, () => 90).rows, []);
 });
 
 test('search matches words in any field, without accents', () => {

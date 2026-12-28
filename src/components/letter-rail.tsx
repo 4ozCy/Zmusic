@@ -12,14 +12,20 @@ export const RAIL = 28;
 type Props = { letters: string[]; bottom: number; onLetter: (index: number) => void };
 
 /**
- * Drag down the edge of the library to jump through the alphabet. TalkBack skips it: the letter
- * headings in the list are marked as headings, which it can already jump between.
+ * Drag down the edge of the library to jump through the alphabet. For TalkBack it's a slider, one step
+ * per letter.
  */
 export function LetterRail({ letters, bottom, onLetter }: Props) {
   const { colors } = useTheme();
   const height = useRef(1);
   const last = useRef(-1);
   const [held, setHeld] = useState<number | null>(null);
+  const [stop, setStop] = useState(0);
+  const step = (by: number) => {
+    const index = Math.min(letters.length - 1, Math.max(0, stop + by));
+    setStop(index);
+    onLetter(index);
+  };
 
   const move = (y: number) => {
     const index = Math.min(letters.length - 1, Math.max(0, Math.floor((y / height.current) * letters.length)));
@@ -46,7 +52,12 @@ export function LetterRail({ letters, bottom, onLetter }: Props) {
     <GestureDetector gesture={pan}>
       <View
         collapsable={false}
-        importantForAccessibility="no-hide-descendants"
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Jump to a letter"
+        accessibilityValue={{ text: letters[Math.min(stop, letters.length - 1)] }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
         onLayout={(event) => {
           height.current = event.nativeEvent.layout.height;
         }}
