@@ -32,6 +32,19 @@ class GlassModule : Module() {
             OnViewDidUpdateProps { view: RecordView -> view.update() }
         }
 
+        View(TunnelView::class) {
+            Name("TunnelView")
+            Prop("bands") { view: TunnelView, colors: List<Color> -> view.bands = colors.map { it.toArgb() }.toIntArray() }
+            Prop("edges") { view: TunnelView, colors: List<Color> -> view.edges = colors.map { it.toArgb() }.toIntArray() }
+            Prop("cover") { view: TunnelView, color: Color -> view.cover = color.toArgb() }
+            Prop("middleX") { view: TunnelView, dp: Float -> view.middleX = dp }
+            Prop("middleY") { view: TunnelView, dp: Float -> view.middleY = dp }
+            Prop("disc") { view: TunnelView, dp: Float -> view.disc = dp }
+            Prop("leaving") { view: TunnelView, leaving: Boolean -> view.leaving = leaving }
+            Events("onGone")
+            OnViewDidUpdateProps { view: TunnelView -> view.update() }
+        }
+
         View(FaderBoard::class) {
             Name("FaderBoard")
             Prop("gains") { view: FaderBoard, gains: List<Float> -> view.gains = gains }

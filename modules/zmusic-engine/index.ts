@@ -193,6 +193,24 @@ type RecordViewProps = ViewProps & {
 /** A record that turns while `playing`, with its child as the label. With room around it, it moves to the music. */
 export const RecordView = requireNativeView<RecordViewProps>('ZmusicGlass', 'RecordView');
 
+type TunnelViewProps = ViewProps & {
+  /** The colors of the rings, in turn, and of the line around each. */
+  bands: string[];
+  edges: string[];
+  /** Fills the view at the end. */
+  cover: string;
+  /** Where the record's middle goes, and its diameter. */
+  middleX: number;
+  middleY: number;
+  disc: number;
+  /** Rushes through the tunnel, then calls `onGone`. */
+  leaving: boolean;
+  onGone: () => void;
+};
+
+/** Rings that come out from behind the record in it. They bend toward a finger. */
+export const TunnelView = requireNativeView<TunnelViewProps>('ZmusicGlass', 'TunnelView');
+
 type FaderBoardProps = ViewProps & {
   gains: number[];
   on: boolean;

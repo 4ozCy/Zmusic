@@ -1,130 +1,126 @@
-import { useEffect, useState } from 'react';
-import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TunnelView } from 'zmusic-engine';
 
-import { Aura } from '@/components/aura';
-import { Button } from '@/components/button';
+import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Rise } from '@/components/rise';
 import { Text } from '@/components/text';
 import { asksTwice } from '@/hooks/use-music-access';
-import { duration, spring, useMotion } from '@/motion';
-import { overhang, Paint, poster, space, useTheme } from '@/theme';
-import { posterSize } from '@/utils/format';
+import { duration, easeOut } from '@/motion';
+import { overhang, Paint, radius, space, useTheme } from '@/theme';
+import { palettes } from '@/utils/palette';
 
-/** Their first letters go on the labels and spell the name of the app. Each has its own set of colors. */
-const RECORDS = ['Zmusic', 'Metal', 'Uptempo', 'Samba', 'Intro', 'Cumbia'];
-/** Long enough for the splash screen to go. */
-const FIRST = 350;
-const NEXT = 3600;
+const NAME = 'Zmusic';
+/** Its width in the poster typeface, as a multiple of the font size. */
+const NAME_WIDTH = 2.7;
+const bright = palettes.map(({ light }) => light.near);
+const deep = palettes.map(({ light }) => light.accent);
+/** The darkest one: `palette.test.ts` checks that it's readable on each ring. */
+const ink = palettes[0];
+
+type Props = {
+  /** Android won't ask again. */
+  blocked: boolean;
+  /** The user let Zmusic in. */
+  leaving: boolean;
+  onAllow: () => void;
+  onGone: () => void;
+};
 
 /**
- * The first screen, until the user lets Zmusic read their audio files. Records roll in one after
- * another, and the screen takes the colors of each.
+ * The first screen, until the user lets Zmusic read their audio files: a tunnel of rings in all the
+ * app's colors. Then you fly through it into the app.
  */
-export function Welcome({ blocked, onAllow }: { blocked: boolean; onAllow: () => void }) {
-  const { isDark } = useTheme();
-  const reducedMotion = useReducedMotion();
-  const [turn, setTurn] = useState(reducedMotion ? 0 : -1);
-  useEffect(() => {
-    if (reducedMotion) return;
-    const timer = setTimeout(() => setTurn(turn + 1), turn < 0 ? FIRST : NEXT);
-    return () => clearTimeout(timer);
-  }, [turn, reducedMotion]);
-  const at = turn % RECORDS.length;
-  return (
-    <Paint value={poster(RECORDS[Math.max(at, 0)], isDark)}>
-      <Aura />
-      <Poster at={at} blocked={blocked} onAllow={onAllow} />
-    </Paint>
-  );
-}
-
-/** `at` is the record that shows, or -1 before the first. */
-function Poster({ at, blocked, onAllow }: { at: number; blocked: boolean; onAllow: () => void }) {
+export function Welcome({ blocked, leaving, onAllow, onGone }: Props) {
+  const { colors, isDark } = useTheme();
+  const words = ink[isDark ? 'dark' : 'light'];
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { rollIn, shrink } = useMotion();
   const landscape = width > height;
-  // The words and the button take the rest, so the button shows without a scroll.
-  const free = height - insets.top - insets.bottom - 85 - 260 * fontScale;
-  const disc = landscape ? Math.min(height * 1.1, width * 0.5) : Math.min(width * 1.2, Math.max(free / 0.9, width * 0.5));
-  const column = landscape ? width - disc - insets.left : width - 2 * space.edge;
-  const size = posterSize('Zmusic', column, height);
+  const column = (landscape ? width * 0.46 : width) - 2 * space.edge;
+  const size = Math.min(column / NAME_WIDTH, 160);
+  // The words and the button take about this much.
+  const free = height - insets.top - insets.bottom - size - 40 - 190 * fontScale;
+  const disc = landscape ? height * 0.6 : Math.min(width * 0.56, Math.max(free * 0.62, width * 0.3));
   return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: landscape ? 'center' : 'flex-end',
-        overflow: 'hidden',
-        paddingLeft: insets.left + space.edge,
-        paddingRight: insets.right + space.edge,
-        paddingTop: insets.top + space.lg + (landscape ? 0 : disc * 0.9),
-        paddingBottom: insets.bottom + space.xl,
-      }}
-    >
-      <View
-        style={{
-          position: 'absolute',
-          // Always runs off the right edge, never off the left.
-          right: Math.min(disc * -0.16, width - disc - space.lg),
-          top: landscape ? (height - disc) / 2 : insets.top + disc * -0.08,
-        }}
+    <View style={{ flex: 1, justifyContent: landscape ? 'center' : 'flex-end' }}>
+      <TunnelView
+        aria-hidden
+        bands={isDark ? deep : bright}
+        edges={bright}
+        cover={colors.background}
+        middleX={landscape ? width * 0.74 : width / 2}
+        middleY={landscape ? height / 2 : insets.top + Math.max(free / 2, disc / 2)}
+        disc={disc}
+        leaving={leaving}
+        onGone={onGone}
+        style={StyleSheet.absoluteFill}
       >
-        {at >= 0 && (
-          <Animated.View key={at} entering={rollIn?.(1)} exiting={shrink}>
-            <Record song={{ id: null, title: '', artist: RECORDS[at] }} size={disc} spinning />
-          </Animated.View>
-        )}
-      </View>
-      <View style={{ width: column, gap: space.lg }}>
-        <View accessible accessibilityRole="header" accessibilityLabel="Zmusic" style={{ flexDirection: 'row' }}>
-          {[...'Zmusic'].map((letter, i) => (
-            <Rise key={i} order={i}>
-              <Hop up={i === at}>
-                <Text variant="poster" allowFontScaling={false} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
-                  {letter}
-                </Text>
-              </Hop>
+        <Record song={{ id: null, title: '', artist: NAME }} size={disc} spinning />
+      </TunnelView>
+      <Paint value={words}>
+        <Animated.View
+          pointerEvents={leaving ? 'none' : 'box-none'}
+          style={{
+            flexShrink: 1,
+            opacity: leaving ? 0 : 1,
+            transitionProperty: 'opacity',
+            transitionDuration: duration.state,
+            transitionTimingFunction: easeOut,
+          }}
+        >
+          <ScrollView
+            style={{ flexGrow: 0, width: insets.left + column + 2 * space.edge }}
+            contentContainerStyle={{
+              gap: space.md,
+              paddingLeft: insets.left + space.edge,
+              paddingRight: space.edge,
+              paddingTop: insets.top,
+              paddingBottom: insets.bottom + space.xl,
+            }}
+          >
+            <View accessible accessibilityRole="header" accessibilityLabel={NAME} style={{ flexDirection: 'row' }}>
+              {[...NAME].map((letter, i) => (
+                <Rise key={i} order={i}>
+                  <Text variant="poster" allowFontScaling={false} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
+                    {letter}
+                  </Text>
+                </Rise>
+              ))}
+            </View>
+            <Rise order={6} style={{ gap: space.xs }}>
+              <Text variant="label">{'Plays the songs on this phone.\nNo account, no ads.'}</Text>
+              <Text>
+                {blocked
+                  ? 'Android won’t ask again. Open the app settings, tap Permissions, and allow music and audio.'
+                  : asksTwice
+                    ? 'Android asks about notifications first, then about your music. Your songs stay on the phone.'
+                    : 'Android will ask if Zmusic may read your files. Your songs stay on the phone.'}
+              </Text>
             </Rise>
-          ))}
-        </View>
-        <Rise order={6} style={{ gap: space.sm }}>
-          <Text variant="label">{'Plays the songs on this phone.\nNo account, no ads.'}</Text>
-          <Text color="secondary">
-            {blocked
-              ? 'Android won’t ask again. Open the app settings, tap Permissions, and allow music and audio.'
-              : asksTwice
-                ? 'Android asks two things: to show the player in your notifications, and to read your music. Your songs stay on the phone.'
-                : 'Android will ask if Zmusic may read your files. Your songs stay on the phone.'}
-          </Text>
-        </Rise>
-        <Rise order={7}>
-          {blocked ? (
-            <Button title="Open app settings" onPress={() => Linking.openSettings()} />
-          ) : (
-            <Button title="Allow access to music" onPress={onAllow} />
-          )}
-        </Rise>
-      </View>
-    </ScrollView>
-  );
-}
-
-/** Lifts the letter whose record is on. */
-function Hop({ up, children }: { up: boolean; children: React.ReactNode }) {
-  const reducedMotion = useReducedMotion();
-  return (
-    <Animated.View
-      style={{
-        transform: [{ translateY: up && !reducedMotion ? -space.lg : 0 }],
-        transitionProperty: 'transform',
-        transitionDuration: duration.arm,
-        transitionTimingFunction: spring,
-      }}
-    >
-      {children}
-    </Animated.View>
+            <Rise order={7}>
+              <Press
+                label={blocked ? 'Open app settings' : 'Allow access to music'}
+                onPress={blocked ? () => Linking.openSettings() : onAllow}
+                style={{
+                  minHeight: 64,
+                  padding: space.md,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: radius.full,
+                  backgroundColor: words.accent,
+                }}
+              >
+                <Text variant="key" color="onAccent">
+                  {blocked ? 'Open app settings' : 'Allow access to music'}
+                </Text>
+              </Press>
+            </Rise>
+          </ScrollView>
+        </Animated.View>
+      </Paint>
+    </View>
   );
 }

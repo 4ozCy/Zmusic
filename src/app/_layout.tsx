@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { engine, useEngine } from 'zmusic-engine';
@@ -31,6 +31,9 @@ function App() {
   const { colors, isDark } = useTheme();
   const { access, request } = useMusicAccess();
   const ready = access !== 'checking';
+  // Stays until its last animation ends.
+  const [welcome, setWelcome] = useState(false);
+  if (ready && access !== 'granted' && !welcome) setWelcome(true);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.background);
@@ -73,7 +76,7 @@ function App() {
         }}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        {access === 'granted' ? (
+        {access === 'granted' && !welcome ? (
           <>
             <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
               {/* A record or a sleeve flies in from the last screen, so the rest only fades. */}
@@ -88,7 +91,12 @@ function App() {
             <UpdatePrompt />
           </>
         ) : (
-          <Welcome blocked={access === 'blocked'} onAllow={request} />
+          <Welcome
+            blocked={access === 'blocked'}
+            leaving={access === 'granted'}
+            onAllow={request}
+            onGone={() => setWelcome(false)}
+          />
         )}
       </ThemeProvider>
     </GestureHandlerRootView>
