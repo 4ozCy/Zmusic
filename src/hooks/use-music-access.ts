@@ -3,8 +3,9 @@ import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { engine } from 'zmusic-engine';
 
 const { READ_MEDIA_AUDIO, READ_EXTERNAL_STORAGE, POST_NOTIFICATIONS } = PermissionsAndroid.PERMISSIONS;
-const hasAudioPermission = Number(Platform.Version) >= 33;
-const audio = hasAudioPermission ? READ_MEDIA_AUDIO : READ_EXTERNAL_STORAGE;
+/** Android 13 and up: apps may read audio alone, and have to ask before they show a notification. */
+export const asksTwice = Number(Platform.Version) >= 33;
+const audio = asksTwice ? READ_MEDIA_AUDIO : READ_EXTERNAL_STORAGE;
 
 type Access = 'checking' | 'granted' | 'needed' | 'blocked';
 
@@ -26,8 +27,8 @@ export function useMusicAccess() {
   }, []);
 
   const request = async () => {
-    // Android 13 also asks before it shows the playback notification. Music plays without it.
-    const result = await PermissionsAndroid.requestMultiple(hasAudioPermission ? [audio, POST_NOTIFICATIONS] : [audio]);
+    // Music plays without the notification.
+    const result = await PermissionsAndroid.requestMultiple(asksTwice ? [audio, POST_NOTIFICATIONS] : [audio]);
     if (result[audio] === 'granted') engine.rescan();
     setAccess(result[audio] === 'granted' ? 'granted' : result[audio] === 'never_ask_again' ? 'blocked' : 'needed');
   };

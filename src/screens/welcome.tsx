@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { Record } from '@/components/record';
 import { Rise } from '@/components/rise';
 import { Text } from '@/components/text';
+import { asksTwice } from '@/hooks/use-music-access';
 import { duration, spring, useMotion } from '@/motion';
 import { overhang, Paint, poster, space, useTheme } from '@/theme';
 import { posterSize } from '@/utils/format';
@@ -42,11 +43,13 @@ export function Welcome({ blocked, onAllow }: { blocked: boolean; onAllow: () =>
 
 /** `at` is the record that shows, or -1 before the first. */
 function Poster({ at, blocked, onAllow }: { at: number; blocked: boolean; onAllow: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { rollIn, shrink } = useMotion();
   const landscape = width > height;
-  const disc = landscape ? Math.min(height * 1.1, width * 0.5) : Math.min(width * 1.1, height * 0.55);
+  // The words and the button take the rest, so the button shows without a scroll.
+  const free = height - insets.top - insets.bottom - 250 - 125 * fontScale;
+  const disc = landscape ? Math.min(height * 1.1, width * 0.5) : Math.min(width * 1.1, Math.max(free / 0.9, width * 0.5));
   const column = landscape ? width - disc - insets.left : width - 2 * space.edge;
   const size = posterSize('Zmusic', column, height);
   return (
@@ -83,11 +86,13 @@ function Poster({ at, blocked, onAllow }: { at: number; blocked: boolean; onAllo
           ))}
         </View>
         <Rise order={6} style={{ gap: space.sm }}>
-          <Text variant="heading">Plays the songs on this phone. No account, no ads.</Text>
+          <Text variant="label">Plays the songs on this phone. No account, no ads.</Text>
           <Text color="secondary">
             {blocked
               ? 'Android won’t ask again. Open the app settings, tap Permissions, and allow music and audio.'
-              : 'Android will ask if Zmusic may read your music files. Your songs stay on the phone.'}
+              : asksTwice
+                ? 'Android asks two things: to show the player in your notifications, and to read your music. Your songs stay on the phone.'
+                : 'Android will ask if Zmusic may read your files. Your songs stay on the phone.'}
           </Text>
         </Rise>
         <Rise order={7}>
