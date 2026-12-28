@@ -48,8 +48,8 @@ function Poster({ at, blocked, onAllow }: { at: number; blocked: boolean; onAllo
   const { rollIn, shrink } = useMotion();
   const landscape = width > height;
   // The words and the button take the rest, so the button shows without a scroll.
-  const free = height - insets.top - insets.bottom - 250 - 125 * fontScale;
-  const disc = landscape ? Math.min(height * 1.1, width * 0.5) : Math.min(width * 1.1, Math.max(free / 0.9, width * 0.5));
+  const free = height - insets.top - insets.bottom - 85 - 260 * fontScale;
+  const disc = landscape ? Math.min(height * 1.1, width * 0.5) : Math.min(width * 1.2, Math.max(free / 0.9, width * 0.5));
   const column = landscape ? width - disc - insets.left : width - 2 * space.edge;
   const size = posterSize('Zmusic', column, height);
   return (
@@ -65,7 +65,12 @@ function Poster({ at, blocked, onAllow }: { at: number; blocked: boolean; onAllo
       }}
     >
       <View
-        style={{ position: 'absolute', right: disc * -0.16, top: landscape ? (height - disc) / 2 : insets.top + disc * -0.08 }}
+        style={{
+          position: 'absolute',
+          // Always runs off the right edge, never off the left.
+          right: Math.min(disc * -0.16, width - disc - space.lg),
+          top: landscape ? (height - disc) / 2 : insets.top + disc * -0.08,
+        }}
       >
         {at >= 0 && (
           <Animated.View key={at} entering={rollIn?.(1)} exiting={shrink}>
@@ -86,7 +91,7 @@ function Poster({ at, blocked, onAllow }: { at: number; blocked: boolean; onAllo
           ))}
         </View>
         <Rise order={6} style={{ gap: space.sm }}>
-          <Text variant="label">Plays the songs on this phone. No account, no ads.</Text>
+          <Text variant="label">{'Plays the songs on this phone.\nNo account, no ads.'}</Text>
           <Text color="secondary">
             {blocked
               ? 'Android won’t ask again. Open the app settings, tap Permissions, and allow music and audio.'
