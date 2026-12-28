@@ -48,7 +48,9 @@ export function SongTile({ track, width, height, tall, turn, onPress }: Props) {
   const disc = tall ? width * 1.05 : height * 1.5;
   /** What the record takes from the title. */
   const beside = tall ? 0 : disc * 0.6;
-  const hasRecord = width >= tileWidth(track.title, fontScale) + beside;
+  // 7.5: about the width of a letter in the artist's line.
+  const words = Math.max(tileWidth(track.title, fontScale), track.artist.length * 7.5 * fontScale + 2 * space.md);
+  const hasRecord = tall || width >= words + beside;
   const room = {
     width: width - 2 * space.md - (hasRecord ? beside : 0),
     height: tall ? height * 0.36 : TITLES * fontScale,
