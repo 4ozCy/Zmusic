@@ -30,7 +30,6 @@ export function Equalizer() {
   if (!eq) return null;
 
   const wide = width > height;
-  const chosen = engine.eqPresets.findIndex(({ label }) => label === eq.preset);
   const untouched = eq.preset === 'Flat' && eq.bassDb === 0 && eq.preampDb === 0;
 
   const board = (
@@ -75,30 +74,14 @@ export function Equalizer() {
   const controls = (
     <>
       <Rise order={1}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          // Opens at the preset in use, with a bit of the one before it.
-          contentOffset={{ x: Math.max(0, chosen * (PRESET_WIDTH + space.sm) - 48), y: 0 }}
-          contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.md }}
-        >
-          {engine.eqPresets.map(({ label, gainsDb }) => (
-            <PresetKey
-              key={label}
-              title={label}
-              gainsDb={gainsDb}
-              selected={label === eq.preset}
-              onPress={() => engine.setEqPreset(label)}
-            />
-          ))}
-        </ScrollView>
+        <Presets preset={eq.enabled ? eq.preset : null} />
       </Rise>
       <Rise order={2} style={{ paddingHorizontal: space.md, gap: space.sm }}>
         <Level title="Bass boost" db={eq.bassDb} min={0} max={10} onChange={(db) => engine.setEqBass(db)} />
         <Level title="Preamp" db={eq.preampDb} min={-12} max={6} onChange={(db) => engine.setEqPreamp(db)} />
         <View style={{ minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.sm }}>
           <Text variant="small" color="secondary" style={{ flex: 1 }}>
-            If loud songs crackle, turn the preamp down.
+            Crackling? Turn the preamp down.
           </Text>
           {!untouched && <Chip title="Reset all" onPress={() => engine.resetEq()} />}
         </View>
@@ -137,6 +120,32 @@ export function Equalizer() {
         </ScrollView>
       )}
     </Page>
+  );
+}
+
+function Presets({ preset }: { preset: string | null }) {
+  // Opens at the preset in use, with a bit of the one before it. After that only a finger moves the row.
+  const [start] = useState(() => {
+    const chosen = engine.eqPresets.findIndex(({ label }) => label === preset);
+    return { x: Math.max(0, chosen * (PRESET_WIDTH + space.sm) - space.xxl), y: 0 };
+  });
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentOffset={start}
+      contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.md }}
+    >
+      {engine.eqPresets.map(({ label, gainsDb }) => (
+        <PresetKey
+          key={label}
+          title={label}
+          gainsDb={gainsDb}
+          selected={label === preset}
+          onPress={() => engine.setEqPreset(label)}
+        />
+      ))}
+    </ScrollView>
   );
 }
 

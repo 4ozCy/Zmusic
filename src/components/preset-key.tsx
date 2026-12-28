@@ -9,7 +9,7 @@ const LOW = -4;
 const HIGH = 6;
 const PICTURE = 34;
 
-export const PRESET_WIDTH = 92;
+export const PRESET_WIDTH = 100;
 
 type Props = { title: string; gainsDb: number[]; selected: boolean; onPress: () => void };
 

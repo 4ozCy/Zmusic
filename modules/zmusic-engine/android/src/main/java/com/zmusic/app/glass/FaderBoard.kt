@@ -229,6 +229,8 @@ class FaderBoard(context: Context, appContext: AppContext) :
         val corner = minOf(12 * density, wide / 2)
         val knob = KNOB * density
         val floor = height.toFloat()
+        // The part with the frequency on it stays solid.
+        val foot = lowest() + knob
         val body = ColorUtils.blendARGB(rest, fill, lit)
         val writing = ColorUtils.blendARGB(text, ink, lit)
         val zero = lowest() + (highest() - lowest()) * -EQ_BAND_MIN_DB / (EQ_BAND_MAX_DB - EQ_BAND_MIN_DB)
@@ -240,7 +242,7 @@ class FaderBoard(context: Context, appContext: AppContext) :
             block(canvas, left, highest(), wide, floor, corner, track)
             if (music[band] < 0.995f) {
                 block(canvas, left, top, wide, floor, corner, body, 0.42f)
-                block(canvas, left, floor - (floor - top - knob) * music[band], wide, floor, corner, body)
+                block(canvas, left, foot - (foot - top - knob) * music[band], wide, floor, corner, body)
                 block(canvas, left, top, wide, top + knob, corner, body)
             } else {
                 block(canvas, left, top, wide, floor, corner, body)
