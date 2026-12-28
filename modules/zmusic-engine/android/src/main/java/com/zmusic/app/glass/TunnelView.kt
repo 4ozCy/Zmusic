@@ -45,6 +45,8 @@ class TunnelView(context: Context, appContext: AppContext) :
     var middleX = 0f
     var middleY = 0f
     var leaving = false
+    /** It's in place, so the splash screen can go. */
+    val onShow by EventDispatcher()
     val onGone by EventDispatcher()
 
     private val density = resources.displayMetrics.density
@@ -64,7 +66,7 @@ class TunnelView(context: Context, appContext: AppContext) :
     private var phase = -1f
     private var most = 0
     /** Rings per second on top of the usual. It starts with a rush that fills the screen. */
-    private var boost = 14f
+    private var boost = 18f
     /** Seconds since it may leave. */
     private var left = 0f
     private var atX = 0f
@@ -77,6 +79,11 @@ class TunnelView(context: Context, appContext: AppContext) :
 
     init {
         setWillNotDraw(false)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post { onShow(mapOf()) }
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -205,7 +212,7 @@ class TunnelView(context: Context, appContext: AppContext) :
         val live = 1 - exp(-4 * time)
         for (i in BARS.indices) {
             val swing = 0.5f + 0.5f * sin(time * (5.1f + 1.3f * i) + 1.9f * i)
-            val tall = BARS[i] / 2 * (1 + live * (0.5f * swing - 0.55f + 0.35f * pulse)) * density * scale
+            val tall = BARS[i] / 2 * (1 + live * (0.5f * swing - 0.5f + 0.35f * pulse)) * density * scale
             val wide = BAR / 2 * density * scale
             val middle = x + (i - 2) * GAP * density * scale
             fill.color = if (i == 2) accent else ink

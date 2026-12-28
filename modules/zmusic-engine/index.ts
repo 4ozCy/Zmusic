@@ -207,6 +207,8 @@ type TunnelViewProps = ViewProps & {
   middleY: number;
   /** Rushes through the tunnel to what is under this view, then calls `onGone`. */
   leaving: boolean;
+  /** It's in place, so the splash screen can go. */
+  onShow: () => void;
   onGone: () => void;
 };
 

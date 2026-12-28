@@ -30,17 +30,12 @@ export default function RootLayout() {
 function App() {
   const { colors, isDark } = useTheme();
   const { access, request } = useMusicAccess();
-  const ready = access !== 'checking';
   // Until its last animation ends.
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.background);
   }, [colors.background]);
-
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
 
   useEffect(() => {
     engine.wake();
@@ -50,7 +45,7 @@ function App() {
     return () => subscription.remove();
   }, []);
 
-  if (!ready) return null;
+  if (access === 'checking') return null;
 
   const base = isDark ? DarkTheme : DefaultTheme;
   const sheet = {

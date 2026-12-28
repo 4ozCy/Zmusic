@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,6 +65,7 @@ export function Loading({ access, onAllow, onGone }: Props) {
         middleX={talks && landscape ? width * 0.74 : width / 2}
         middleY={talks && !landscape ? (height - wordsHeight + insets.top) / 2 : height / 2}
         leaving={granted && loaded}
+        onShow={() => SplashScreen.hideAsync()}
         onGone={onGone}
         style={StyleSheet.absoluteFill}
       />

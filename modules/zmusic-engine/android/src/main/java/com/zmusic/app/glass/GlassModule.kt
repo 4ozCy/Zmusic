@@ -42,7 +42,7 @@ class GlassModule : Module() {
             Prop("middleX") { view: TunnelView, dp: Float -> view.middleX = dp }
             Prop("middleY") { view: TunnelView, dp: Float -> view.middleY = dp }
             Prop("leaving") { view: TunnelView, leaving: Boolean -> view.leaving = leaving }
-            Events("onGone")
+            Events("onShow", "onGone")
             OnViewDidUpdateProps { view: TunnelView -> view.update() }
         }
 
