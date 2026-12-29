@@ -32,6 +32,15 @@ class GlassModule : Module() {
             OnViewDidUpdateProps { view: RecordView -> view.update() }
         }
 
+        View(ShoreView::class) {
+            Name("ShoreView")
+            Prop("fill") { view: ShoreView, color: Color -> view.fill = color.toArgb() }
+            Prop("edge") { view: ShoreView, color: Color -> view.edge = color.toArgb() }
+            Prop("crest") { view: ShoreView, dp: Float -> view.crest = dp }
+            Prop("playing") { view: ShoreView, playing: Boolean -> view.playing = playing }
+            OnViewDidUpdateProps { view: ShoreView -> view.update() }
+        }
+
         View(TunnelView::class) {
             Name("TunnelView")
             Prop("bands") { view: TunnelView, colors: List<Color> -> view.bands = colors.map { it.toArgb() }.toIntArray() }

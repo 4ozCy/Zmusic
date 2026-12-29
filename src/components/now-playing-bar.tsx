@@ -5,15 +5,27 @@ import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { engine, useEngine, type Player } from 'zmusic-engine';
 
 import { takeOff } from '@/components/flight';
-import { Glass } from '@/components/glass';
 import { IconButton } from '@/components/icon-button';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
+import { Shore } from '@/components/shore';
 import { Text } from '@/components/text';
 import { usePosition } from '@/hooks/use-position';
 import { useMotion } from '@/motion';
 import { space, touch } from '@/theme';
+
+/** The block at the bottom of an artist or an album. */
+export function SongDock() {
+  const played = useEngine('player')?.id;
+  return (
+    played && (
+      <Shore>
+        <NowPlayingBar />
+      </Shore>
+    )
+  );
+}
 
 /** What plays now or played last. */
 export function NowPlayingBar() {
@@ -29,11 +41,9 @@ function Bar({ player }: { player: Player }) {
   const { arrive, leave } = useMotion();
   const record = useRef<HostInstance>(null);
   return (
-    <Glass
-      thick
-      cornerRadius={32}
+    <Animated.View
       entering={arrive?.(1)}
-      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: space.sm, paddingRight: space.sm }}
+      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm }}
     >
       <Pressable
         accessibilityRole="button"
@@ -72,14 +82,14 @@ function Bar({ player }: { player: Player }) {
         <PlayPauseIcon isPlaying={isPlaying} size={32} color="accent" />
       </Press>
       <IconButton icon="next" label="Next song" size={28} onPress={() => engine.next()} />
-    </Glass>
+    </Animated.View>
   );
 }
 
 /** On its own, so the time doesn't render the whole bar. */
 function SpinningCover({ player }: { player: Player }) {
   const { id, durationMs, isPlaying } = player;
-  // Each read makes the glass draw again. The ring hardly moves in 2 s, and not at all under the player.
+  // The ring hardly moves in 2 s, and not at all under the player.
   const [position] = usePosition(id, isPlaying, useIsFocused() ? 2000 : 60_000);
   return (
     <Record

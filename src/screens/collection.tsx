@@ -12,7 +12,7 @@ import { engine, type Track } from 'zmusic-engine';
 import { Docked, useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { IconButton } from '@/components/icon-button';
-import { NowPlayingBar } from '@/components/now-playing-bar';
+import { SongDock } from '@/components/now-playing-bar';
 import { PlayKeys } from '@/components/play-keys';
 import { Rise } from '@/components/rise';
 import { SongRow } from '@/components/song-row';
@@ -41,7 +41,7 @@ export function Collection({ colorsOf, ...props }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <Paint value={poster(colorsOf, isDark)}>
-      <Docked dock={<NowPlayingBar />}>
+      <Docked dock={<SongDock />}>
         {props.tracks.length > 0 ? (
           <Songs {...props} />
         ) : (

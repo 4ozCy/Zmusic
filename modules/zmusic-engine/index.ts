@@ -193,6 +193,18 @@ type RecordViewProps = ViewProps & {
 /** A record that turns while `playing`, with its child as the label. With room around it, it moves to the music. */
 export const RecordView = requireNativeView<RecordViewProps>('ZmusicGlass', 'RecordView');
 
+type ShoreViewProps = ViewProps & {
+  fill: string;
+  /** The line along the waves. The same as `fill` for none. */
+  edge: string;
+  /** Where the waves swell, from the left. Less than 0 for nowhere. */
+  crest: number;
+  playing: boolean;
+};
+
+/** A solid block with waves along its top edge, which move to the music while `playing`. */
+export const ShoreView = requireNativeView<ShoreViewProps>('ZmusicGlass', 'ShoreView');
+
 type TunnelViewProps = ViewProps & {
   /** The colors of the rings, in turn, and of the line around each. */
   bands: string[];

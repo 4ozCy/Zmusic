@@ -1,12 +1,14 @@
 import { useTabTrigger } from 'expo-router/ui';
 import { useEffect, useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Glass } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
+import { NowPlayingBar } from '@/components/now-playing-bar';
+import { Shore } from '@/components/shore';
 import { Text } from '@/components/text';
-import { radius, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 
 export const tabs = [
   { name: 'index', href: '/', title: 'Home', icon: 'home' },
@@ -14,40 +16,57 @@ export const tabs = [
   { name: 'search', href: '/search', title: 'Search', icon: 'search' },
 ] as const satisfies { name: string; href: string; title: string; icon: IconName }[];
 
-const HEIGHT = 60;
-const GAP = 4;
+const HEIGHT = 52;
 
-export function TabBar() {
+/** The song and the tabs, on one block. */
+export function TabDock() {
   const { getTrigger, switchTab } = useTabTrigger({ name: tabs[0].name });
-  const [width, setWidth] = useState(0);
-  const slot = (width - 2 * GAP) / tabs.length;
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const landscape = width > height;
   const current = Math.max(0, tabs.findIndex(({ name }) => getTrigger(name)?.isFocused));
+  const slot = (width - insets.left - insets.right - 2 * space.md) / tabs.length;
   return (
-    <Glass
-      thick
-      cornerRadius={radius.full}
+    <Shore crest={landscape ? -1 : insets.left + space.md + slot * (current + 0.5)}>
+      {/* Side by side when the phone lies on its side, where height is short. */}
+      <View style={{ flexDirection: landscape ? 'row' : 'column', alignItems: landscape ? 'center' : undefined, gap: space.xs }}>
+        <NowPlayingBar />
+        <TabBar
+          current={current}
+          // A second tap on the tab you're in goes back to its first screen.
+          onPick={(i) => switchTab(tabs[i].name, { resetOnFocus: i === current })}
+          fill={landscape}
+        />
+      </View>
+    </Shore>
+  );
+}
+
+function TabBar({ current, onPick, fill }: { current: number; onPick: (tab: number) => void; fill: boolean }) {
+  const [width, setWidth] = useState(0);
+  return (
+    <View
       accessibilityRole="tablist"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ height: HEIGHT, flexDirection: 'row', padding: GAP }}
+      style={{ height: HEIGHT, flex: fill ? 1 : undefined, flexDirection: 'row' }}
     >
-      {width > 0 && <Drop slot={slot} at={current} />}
+      {width > 0 && <Drop slot={width / tabs.length} at={current} />}
       {tabs.map(({ name, title, icon }, i) => (
         <Pressable
           key={name}
           accessibilityRole="tab"
           accessibilityLabel={title}
           accessibilityState={{ selected: i === current }}
-          // A second tap on the tab you're in goes back to its first screen.
-          onPress={() => switchTab(name, { resetOnFocus: i === current })}
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+          onPress={() => onPick(i)}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs }}
         >
-          <Icon name={icon} size={24} color={i === current ? 'text' : 'secondary'} />
-          <Text variant="tiny" color={i === current ? 'text' : 'secondary'} maxFontSizeMultiplier={1.3}>
+          <Icon name={icon} color={i === current ? 'onAccent' : 'secondary'} />
+          <Text variant="key" color={i === current ? 'onAccent' : 'secondary'} numberOfLines={1} maxFontSizeMultiplier={1.1}>
             {title}
           </Text>
         </Pressable>
       ))}
-    </Glass>
+    </View>
   );
 }
 
@@ -68,17 +87,7 @@ function Drop({ slot, at }: { slot: number; at: number }) {
     <Animated.View
       pointerEvents="none"
       style={[
-        {
-          position: 'absolute',
-          top: GAP,
-          left: GAP,
-          width: slot,
-          height: HEIGHT - 2 * GAP,
-          borderRadius: radius.full,
-          backgroundColor: colors.pressed,
-          borderWidth: 1,
-          borderColor: colors.pressed,
-        },
+        { position: 'absolute', width: slot, height: HEIGHT, borderRadius: radius.full, backgroundColor: colors.accent },
         move,
       ]}
     />

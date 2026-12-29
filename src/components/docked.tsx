@@ -15,7 +15,7 @@ export function useBottomSpace(): number {
 
 type Props = { dock?: React.ReactNode; children: React.ReactNode };
 
-/** A screen with its background, and glass controls that float over the bottom of it. */
+/** A screen with its background, and a `Shore` over the bottom of it. */
 export function Docked({ dock, children }: Props) {
   const insets = useSafeAreaInsets();
   const [height, setHeight] = useState(0);
@@ -33,11 +33,9 @@ export function Docked({ dock, children }: Props) {
           position: 'absolute',
           // The keyboard needs the room.
           display: keyboard ? 'none' : 'flex',
-          left: insets.left,
-          right: insets.right,
+          left: 0,
+          right: 0,
           bottom: 0,
-          paddingHorizontal: space.md,
-          paddingBottom: Math.max(insets.bottom, space.md),
         }}
       >
         {dock}

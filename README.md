@@ -24,6 +24,7 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 ## Design
 
 - The controls are panes of glass over your music. On Android 13 and newer they blur what's behind them and bend it at the edge. Android 12 blurs it. Older versions get panes that are close to solid.
+- The song and the tabs sit on a block of solid ink with waves along its top edge. The waves swell over the tab you're in and move to the music. `ShoreView.kt` draws them.
 - Two large discs sit behind each screen, in the colors of the artist who is playing. Zmusic has eight sets of colors, picks one by a hash of the name, and makes a light and a dark version of each.
 - Covers come from your files. A song without one gets the first letter of its artist, on a square in lists and on the label of the record.
 - The record is a native view, so it turns without work for JavaScript. The arm comes down to play, moves in with the song and lifts for a pause.

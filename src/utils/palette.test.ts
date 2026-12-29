@@ -36,6 +36,15 @@ test('text is readable on the background, on its two discs, and on clear glass o
   }
 });
 
+test('the song and the tabs are readable on their block of ink', () => {
+  for (const [i, { dark }] of palettes.entries()) {
+    for (const ink of ['text', 'secondary', 'accent'] as const) {
+      const ratio = contrast(dark[ink], dark.onAccent);
+      assert.ok(ratio >= 4.5, `palette ${i}: ${ink} is ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
 test('text on thick glass is readable over a cover of any color', () => {
   for (const [i, palette] of palettes.entries()) {
     for (const theme of themes) {

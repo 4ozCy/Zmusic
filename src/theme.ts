@@ -22,6 +22,12 @@ export function useTheme() {
   return { isDark, colors: use(Paint) ?? poster(HOUSE, isDark) };
 }
 
+/** The dark version of the colors here, for what sits on a block of `onAccent` in both themes. */
+export function useInk(): Palette {
+  const { colors } = useTheme();
+  return palettes.find(({ light, dark }) => light === colors || dark === colors)!.dark;
+}
+
 export const fontFamily = 'Schibsted Grotesk';
 /** For titles. It has Cyrillic and Greek too. */
 export const displayFamily = 'Fira Sans Extra Condensed';
