@@ -11,6 +11,7 @@ import android.os.Build
 import android.view.Choreographer
 import android.view.View
 import android.view.Window
+import android.view.WindowInsetsController
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import com.zmusic.app.playback.SoundLevels
@@ -119,7 +120,14 @@ class ShoreView(context: Context, appContext: AppContext) :
     private fun colorButtons() {
         val window: Window = appContext.currentActivity?.window ?: return
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        WindowCompat.getInsetsController(window, this).isAppearanceLightNavigationBars = onScreen == 0 && !night
+        val dark = onScreen == 0 && !night
+        if (Build.VERSION.SDK_INT >= 30) {
+            // WindowCompat sets an old flag here, and Android ignores it once React Native uses this call.
+            val flag = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) flag else 0, flag)
+        } else {
+            WindowCompat.getInsetsController(window, this).isAppearanceLightNavigationBars = dark
+        }
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = onScreen == 0
     }
 
