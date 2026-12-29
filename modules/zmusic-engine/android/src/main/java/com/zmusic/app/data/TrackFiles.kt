@@ -2,6 +2,7 @@ package com.zmusic.app.data
 
 import android.Manifest
 import android.app.RecoverableSecurityException
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.IntentSender
@@ -9,6 +10,7 @@ import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
@@ -17,6 +19,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import kotlin.coroutines.resume
 
 /** Where a rename or delete stands after one attempt. */
@@ -37,7 +41,7 @@ sealed interface FileChange {
 }
 
 /**
- * Renames and deletes the audio files behind songs. Every Android version wants something
+ * Adds, renames and deletes the audio files behind songs. For the last two, every Android version wants something
  * different:
  *
  * - **Android 11+**: the user approves each change in a system dialog
@@ -147,6 +151,53 @@ class TrackFiles(private val context: Context) {
         return FileChange.Done(target)
     }
 
+    /**
+     * Saves a new song in Music/Zmusic and returns its MediaStore id and the name it got, which has a
+     * number when [name] was taken. Leaves nothing behind when [write] fails or is cancelled.
+     */
+    suspend fun add(name: String, mime: String, write: suspend (OutputStream) -> Unit): Pair<Long, String> = withContext(Dispatchers.IO) {
+        // Android 8 doesn't take .opus files for music. Opus sits in an Ogg file, so this name fits too.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext addLegacy(name.replace(Regex("\\.opus$", RegexOption.IGNORE_CASE), ".ogg"), write)
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/$FOLDER")
+            // Hidden from other apps until it's complete. Android deletes it if that never happens.
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val uri = resolver.insert(collection, values) ?: throw IOException("MediaStore refused $name")
+        try {
+            (resolver.openOutputStream(uri) ?: throw IOException("Couldn't open $uri")).use { write(it) }
+            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            dataPath(uri)?.let { rescan(it) }
+        } catch (e: Throwable) {
+            runCatching { resolver.delete(uri, null, null) }
+            throw e
+        }
+        ContentUris.parseId(uri) to (displayName(uri) ?: name)
+    }
+
+    private suspend fun addLegacy(name: String, write: suspend (OutputStream) -> Unit): Pair<Long, String> {
+        @Suppress("DEPRECATION")
+        val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER).apply { mkdirs() }
+        // Not an audio file to Android until it's complete.
+        val part = File(folder, "$name.part")
+        val file = generateSequence(0) { it + 1 }
+            .map { File(folder, if (it == 0) name else "${FileNames.baseName(name)} ($it).${FileNames.extension(name)}") }
+            .first { !it.exists() }
+        try {
+            part.outputStream().use { write(it) }
+            if (!part.renameTo(file)) throw IOException("Couldn't rename ${part.name}")
+            val uri = rescan(file.absolutePath) ?: throw IOException("Android didn't index ${file.name}")
+            return ContentUris.parseId(uri) to file.name
+        } catch (e: Throwable) {
+            part.delete()
+            file.delete()
+            throw e
+        }
+    }
+
     private fun canWriteLegacy(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
@@ -166,17 +217,17 @@ class TrackFiles(private val context: Context) {
     }.getOrNull()
 
     /** Asks MediaStore to read the file again and waits for it, up to a few seconds. */
-    private suspend fun rescan(path: String) {
+    private suspend fun rescan(path: String): Uri? =
         withTimeoutOrNull(RESCAN_TIMEOUT_MS) {
-            suspendCancellableCoroutine<Unit> { cont ->
-                MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, _ ->
-                    if (cont.isActive) cont.resume(Unit)
+            suspendCancellableCoroutine { cont ->
+                MediaScannerConnection.scanFile(context, arrayOf(path), null) { _, uri ->
+                    if (cont.isActive) cont.resume(uri)
                 }
             }
         }
-    }
 
     private companion object {
+        const val FOLDER = "Zmusic"
         const val RESCAN_TIMEOUT_MS = 5_000L
         const val NOT_ALLOWED = "Android didn't allow the change."
         const val RENAME_FAILED = "Android couldn't rename the file."

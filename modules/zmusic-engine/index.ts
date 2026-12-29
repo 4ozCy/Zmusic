@@ -51,6 +51,13 @@ export type Update =
   | ({ status: 'downloading'; progress: number } & Release)
   | ({ status: 'failed'; message: string } & Release);
 
+export type Extraction =
+  | { status: 'idle' }
+  /** From 0 to 1, or less than 0 while the server works on it. */
+  | { status: 'working'; progress: number }
+  | { status: 'done'; id: string; fileName: string }
+  | { status: 'failed'; message: string };
+
 export type LogLevel = 'Info' | 'Warn' | 'Error' | 'Fatal';
 
 export type LogEntry = {
@@ -76,6 +83,7 @@ type EngineState = {
   volumeShortcuts: boolean;
   equalizer: Equalizer;
   update: Update;
+  extraction: Extraction;
   bugLog: LogEntry[];
 };
 
@@ -126,6 +134,11 @@ declare class ZmusicEngine extends NativeModule<EngineEvents> {
   cancelUpdate(): void;
   postponeUpdate(): void;
 
+  /** Saves the audio behind a YouTube or SoundCloud link to the phone. `extraction` says how it goes. */
+  extract(link: string, cover: boolean): void;
+  /** Stops it, or clears its result. */
+  clearExtraction(): void;
+
   clearBugLog(): void;
   copyBugLog(levels: LogLevel[]): void;
 }
@@ -152,7 +165,7 @@ function subscribe(name: keyof EngineState, onChange: () => void) {
 }
 
 const subscribers = Object.fromEntries(
-  (['tracks', 'scan', 'player', 'sleepTimer', 'volumeShortcuts', 'equalizer', 'update', 'bugLog'] as const).map(
+  (['tracks', 'scan', 'player', 'sleepTimer', 'volumeShortcuts', 'equalizer', 'update', 'extraction', 'bugLog'] as const).map(
     (name) => [name, (onChange: () => void) => subscribe(name, onChange)],
   ),
 ) as Record<keyof EngineState, (onChange: () => void) => () => void>;

@@ -6,6 +6,7 @@ import com.zmusic.app.data.LibraryRepository
 import com.zmusic.app.data.MediaStoreScanner
 import com.zmusic.app.data.TrackFiles
 import com.zmusic.app.data.ZmusicDatabase
+import com.zmusic.app.extract.Extractor
 import com.zmusic.app.playback.PlayerController
 import com.zmusic.app.playback.VolumeShortcutStore
 import com.zmusic.app.playback.eq.EqualizerStore
@@ -35,6 +36,9 @@ class AppContainer(context: Context) {
 
     /** In-app updates from GitHub Releases. Also reached by the install result receiver. */
     val updater: Updater by lazy { Updater(appContext) }
+
+    /** Audio from YouTube and SoundCloud links. Lives here so it goes on when its page closes. */
+    val extractor: Extractor by lazy { Extractor(repository) }
 
     companion object {
         /** Set by [ZmusicEnginePackage] before anything else in the app runs. */

@@ -5,7 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
 
-/** Reads audio from MediaStore. Only reads: renaming and deleting live in [TrackFiles]. */
+/** Reads audio from MediaStore. Only reads: adding, renaming and deleting live in [TrackFiles]. */
 class MediaStoreScanner(private val context: Context) {
 
     private val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

@@ -1,7 +1,9 @@
 package com.zmusic.app.data
 
+import java.net.URLDecoder
+
 /**
- * File name rules for renaming a song. Plain functions so they can be unit tested.
+ * File name rules for renaming a song and for one the server names. Plain functions so they can be unit tested.
  *
  * The user edits the name without its extension; the extension of the current file is kept, so
  * a rename can never turn an .mp3 into something the player no longer recognises.
@@ -43,6 +45,28 @@ object FileNames {
         var base = input.trim()
         if (ext.isNotEmpty() && base.endsWith(".$ext", ignoreCase = true)) base = base.dropLast(ext.length + 1).trimEnd()
         return if (ext.isEmpty()) base else "$base.$ext"
+    }
+
+    /**
+     * The file name in a Content-Disposition header, made safe to save: it comes from a server, and
+     * may hold a path. Null when there is none.
+     */
+    fun fromHeader(header: String?): String? {
+        val star = Regex("""filename\*\s*=\s*UTF-8'[^']*'([^;]+)""", RegexOption.IGNORE_CASE).find(header.orEmpty())?.groupValues?.get(1)
+        val name = if (star != null) {
+            // URLDecoder is for forms, where a plus is a space.
+            runCatching { URLDecoder.decode(star.trim().replace("+", "%2B"), "UTF-8") }.getOrNull()
+        } else {
+            Regex("""filename\s*=\s*"?([^";]+)""", RegexOption.IGNORE_CASE).find(header.orEmpty())?.groupValues?.get(1)
+        } ?: return null
+        val clean = name.map { if (it in FORBIDDEN || it.code < 32 || it.code == 127) '_' else it }.joinToString("").trim().trimStart('.')
+        val ext = extension(clean)
+        if (ext.isEmpty()) return null
+        var base = baseName(clean).trimEnd()
+        // Room for " (1)", which goes behind a name that is taken.
+        while (base.toByteArray(Charsets.UTF_8).size + ext.length > MAX_BYTES - 16) base = base.dropLast(1)
+        if (base.lastOrNull()?.isHighSurrogate() == true) base = base.dropLast(1)
+        return "$base.$ext"
     }
 
     /** Why [input] cannot be used as a new name for [current], in a sentence, or null if it can. */

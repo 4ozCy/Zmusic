@@ -38,6 +38,12 @@ export function Settings() {
         trailing={chevron}
         onPress={() => router.push('/equalizer')}
       />
+      <ListRow
+        title="Audio extraction"
+        detail="Save the audio of a YouTube link to your library"
+        trailing={chevron}
+        onPress={() => router.push('/audio-extraction')}
+      />
       <SwitchRow
         title="Bluetooth volume shortcuts"
         detail="Press volume up twice for the next song, down twice for the previous one, or up three times to play or pause."

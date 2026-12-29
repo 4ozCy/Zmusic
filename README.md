@@ -16,6 +16,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 - **Player:** a record that turns while the music plays, with the song's cover as its label, the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
 - **Equalizer:** ten faders from 31 Hz to 16 kHz. Draw across them with one finger to shape the sound, or pick one of eleven presets by its picture. There's a bass boost and a preamp too. The engine filters the audio itself, so the bands are the same on each phone.
+- **Audio extraction:** paste a YouTube or SoundCloud link in Settings and Zmusic saves the audio in `Music/Zmusic`, with a square cover if you want one. A small server (zpull) fetches the song, so it sees the link. Only extract what you have the right to copy.
 - **Bluetooth volume shortcuts:** press volume up twice for the next song, down twice for the previous one, or up three times to play or pause. The phone's own volume buttons count too. You can turn this off in Settings.
 - **Bug log:** crashes, playback errors and scan failures, stored on your phone. Open it from Settings.
 
@@ -51,7 +52,7 @@ src/
   motion.ts     timing for the animations
 modules/zmusic-engine/
   index.ts      typed functions and the useEngine() hook
-  android/      Kotlin: player, equalizer, library, updater, bug log, glass
+  android/      Kotlin: player, equalizer, library, updater, audio extraction, bug log, glass
 ```
 
 The engine sends its state to JavaScript as events. `useEngine('player')` gives a screen the latest value and re-renders it on each change. The music lives in an Android media service, so it keeps playing after you leave the app.

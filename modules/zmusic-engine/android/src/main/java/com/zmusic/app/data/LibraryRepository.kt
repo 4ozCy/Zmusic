@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.OutputStream
 
 class LibraryRepository(
     private val dao: TrackDao,
@@ -26,6 +27,14 @@ class LibraryRepository(
     val scanError: StateFlow<String?> = _scanError.asStateFlow()
 
     fun observeAll(): Flow<List<TrackEntity>> = dao.observeAll()
+
+    /** Saves a new song and scans, so it's in the library when this returns. See [TrackFiles.add]. */
+    suspend fun add(name: String, mime: String, write: suspend (OutputStream) -> Unit): Pair<Long, String> {
+        val saved = files.add(name, mime, write)
+        BugLog.i("Library", "Added \"${saved.second}\"")
+        refresh(force = true)
+        return saved
+    }
 
     /**
      * Deletes the song's file. On [FileChange.Done] the song leaves the library at once instead of

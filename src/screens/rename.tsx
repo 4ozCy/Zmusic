@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, TextInput, ToastAndroid } from 'react-native';
+import { ScrollView, ToastAndroid } from 'react-native';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
 import { Button } from '@/components/button';
 import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { Text } from '@/components/text';
+import { TextField } from '@/components/text-field';
 import { useTracksById } from '@/hooks/use-tracks-by-id';
-import { fontFamily, radius, space, type, useTheme } from '@/theme';
+import { space } from '@/theme';
 import { changeFile } from '@/utils/change-file';
 
 export function Rename({ id }: { id: string }) {
@@ -19,7 +20,6 @@ export function Rename({ id }: { id: string }) {
 }
 
 function RenameForm({ track }: { track: Track }) {
-  const { colors } = useTheme();
   const fileName = track.fileName ?? track.title;
   const dot = fileName.lastIndexOf('.');
   const current = dot > 0 ? fileName.slice(0, dot) : fileName;
@@ -48,7 +48,7 @@ function RenameForm({ track }: { track: Track }) {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: space.edge, paddingBottom: useBottomSpace(), gap: space.lg, alignItems: 'stretch' }}
     >
-      <TextInput
+      <TextField
         autoFocus
         multiline
         submitBehavior="blurAndSubmit"
@@ -60,21 +60,8 @@ function RenameForm({ track }: { track: Track }) {
         onSubmitEditing={save}
         editable={!saving}
         accessibilityLabel="File name"
-        autoCorrect={false}
         returnKeyType="done"
-        cursorColor={colors.accent}
-        selectionColor={colors.accent}
-        style={{
-          ...type.heading,
-          lineHeight: undefined,
-          fontFamily,
-          color: colors.text,
-          padding: space.lg,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: error ? colors.danger : colors.line,
-          backgroundColor: colors.pressed,
-        }}
+        invalid={!!error}
       />
       <Text color={error ? 'danger' : 'secondary'} accessibilityLiveRegion="polite">
         {error ?? 'This renames the file on your phone. Zmusic uses the file name as the title.'}

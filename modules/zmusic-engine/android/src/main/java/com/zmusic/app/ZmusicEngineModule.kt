@@ -18,6 +18,7 @@ import com.zmusic.app.data.FileChange
 import com.zmusic.app.data.FileNames
 import com.zmusic.app.data.TrackEntity
 import com.zmusic.app.debug.BugLog
+import com.zmusic.app.extract.ExtractState
 import com.zmusic.app.playback.SleepTimer
 import com.zmusic.app.playback.eq.EQ_BAND_COUNT
 import com.zmusic.app.playback.eq.EqPreset
@@ -75,7 +76,7 @@ class ZmusicEngineModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("ZmusicEngine")
 
-        Events("tracks", "scan", "player", "sleepTimer", "volumeShortcuts", "equalizer", "update", "bugLog")
+        Events("tracks", "scan", "player", "sleepTimer", "volumeShortcuts", "equalizer", "update", "extraction", "bugLog")
 
         state("tracks") {
             container.repository.observeAll()
@@ -95,6 +96,7 @@ class ZmusicEngineModule : Module() {
         state("volumeShortcuts") { container.volumeShortcuts.enabled }
         state("equalizer") { container.equalizer.settings.map(::equalizerMap) }
         state("update") { container.updater.state.map(::updateMap) }
+        state("extraction") { container.extractor.state.map(::extractionMap) }
         state("bugLog") { BugLog.entries.map { list -> list.map(::logMap) } }
 
         Constant("eqBands") { List(EQ_BAND_COUNT, ::eqBandLabel) }
@@ -177,6 +179,9 @@ class ZmusicEngineModule : Module() {
         command("installUpdate") { installUpdate() }
         command("cancelUpdate") { container.updater.cancelDownload() }
         command("postponeUpdate") { container.updater.later() }
+
+        Function("extract") { link: String, cover: Boolean -> main { container.extractor.start(link, cover) } }
+        command("clearExtraction") { container.extractor.clear() }
 
         command("clearBugLog") { BugLog.clear() }
         Function("copyBugLog") { levels: List<String> ->
@@ -293,6 +298,13 @@ class ZmusicEngineModule : Module() {
         "sizeBytes" to r.apkSize,
         "needsPermission" to !container.updater.canInstall(),
     )
+
+    private fun extractionMap(s: ExtractState): Map<String, Any?> = when (s) {
+        ExtractState.Idle -> mapOf("status" to "idle")
+        is ExtractState.Working -> mapOf("status" to "working", "progress" to s.progress)
+        is ExtractState.Done -> mapOf("status" to "done", "id" to s.mediaStoreId.toString(), "fileName" to s.fileName)
+        is ExtractState.Failed -> mapOf("status" to "failed", "message" to s.message)
+    }
 
     private fun logMap(e: BugLog.Entry) = mapOf(
         "id" to e.id,
