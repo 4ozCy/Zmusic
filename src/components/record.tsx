@@ -32,7 +32,7 @@ type Props = {
   onWind?: (turns: number, done: boolean) => void;
 };
 
-/** A record with the song's cover as its label. */
+/** A record with the song's cover as its label, or the app's logo if the song has none. */
 export function Record({ song, size, room = size, spinning, progress = -1, onWind }: Props) {
   const { colors, isDark, poster } = useTheme();
   // Reaches under the vinyl a little, or its sides show as flat spots.
@@ -51,9 +51,9 @@ export function Record({ song, size, room = size, spinning, progress = -1, onWin
       onWind={({ nativeEvent }) => onWind?.(nativeEvent.turns, nativeEvent.done)}
       style={{ width: room, height: room, alignItems: 'center', justifyContent: 'center' }}
     >
-      {/* Kept as a picture on the GPU: its letter would be drawn again at each angle. */}
+      {/* Kept as a picture on the GPU: its label would be drawn again at each angle. */}
       <View renderToHardwareTextureAndroid collapsable={false}>
-        <Cover song={song} size={label} />
+        <Cover song={song} size={label} logo />
       </View>
     </RecordView>
   );
