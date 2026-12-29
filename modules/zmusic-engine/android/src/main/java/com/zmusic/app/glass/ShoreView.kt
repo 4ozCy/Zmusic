@@ -272,7 +272,7 @@ class ShoreView(context: Context, appContext: AppContext) :
 
     private companion object {
         const val TAU = (2 * PI).toFloat()
-        const val POINTS = 91
+        const val POINTS = 241
 
         // In dp. `shore.tsx` starts its content at DEEP.
         const val LEVEL = 14f
