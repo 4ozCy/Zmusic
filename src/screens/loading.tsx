@@ -8,14 +8,15 @@ import { Press } from '@/components/press';
 import { Rise } from '@/components/rise';
 import { Text } from '@/components/text';
 import { asksTwice, type Access } from '@/hooks/use-music-access';
-import { Paint, radius, space, useTheme } from '@/theme';
-import { palettes } from '@/utils/palette';
+import { Paint, space, useTheme } from '@/theme';
+import { themes } from '@/utils/palette';
 
 /** The colors of the splash screen in `app.config.ts`, so its logo turns into the one here. */
 const LOGO = {
   light: { ground: '#F7F7F8', ink: '#17181B', accent: '#A34E00' },
   dark: { ground: '#101113', ink: '#EFE8DF', accent: '#FFA45C' },
 };
+const { palettes } = themes.song;
 const bright = palettes.map(({ light }) => light.near);
 const deep = palettes.map(({ light }) => light.accent);
 /** The darkest one: `palette.test.ts` checks that it's readable on each ring. */
@@ -30,7 +31,7 @@ type Props = { access: Access; onAllow: () => void; onGone: () => void };
  * Zmusic may not read them yet, Android asks first.
  */
 export function Loading({ access, onAllow, onGone }: Props) {
-  const { isDark } = useTheme();
+  const { isDark, radius } = useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const tracks = useEngine('tracks');

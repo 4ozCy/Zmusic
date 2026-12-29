@@ -4,7 +4,7 @@ import { Glass } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { Press } from '@/components/press';
 import { Text } from '@/components/text';
-import { radius, space, touch, useTheme } from '@/theme';
+import { space, touch, useTheme } from '@/theme';
 
 type Props = {
   title: string;
@@ -16,7 +16,7 @@ type Props = {
 };
 
 export function Button({ title, onPress, icon, variant = 'primary', disabled, loading }: Props) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const primary = variant === 'primary';
   const ink = primary ? 'onAccent' : 'text';
   const button = (
@@ -43,5 +43,5 @@ export function Button({ title, onPress, icon, variant = 'primary', disabled, lo
       </Text>
     </Press>
   );
-  return primary ? button : <Glass cornerRadius={touch / 2}>{button}</Glass>;
+  return primary ? button : <Glass cornerRadius={radius.full}>{button}</Glass>;
 }

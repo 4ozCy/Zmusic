@@ -37,6 +37,7 @@ class GlassModule : Module() {
             Prop("fill") { view: ShoreView, color: Color -> view.fill = color.toArgb() }
             Prop("edge") { view: ShoreView, color: Color -> view.edge = color.toArgb() }
             Prop("crest") { view: ShoreView, dp: Float -> view.crest = dp }
+            Prop("shape") { view: ShoreView, shape: String -> view.shape = shape }
             Prop("playing") { view: ShoreView, playing: Boolean -> view.playing = playing }
             OnViewDidUpdateProps { view: ShoreView -> view.update() }
         }
@@ -65,6 +66,7 @@ class GlassModule : Module() {
             Prop("text") { view: FaderBoard, color: Color -> view.text = color.toArgb() }
             Prop("track") { view: FaderBoard, color: Color -> view.track = color.toArgb() }
             Prop("rest") { view: FaderBoard, color: Color -> view.rest = color.toArgb() }
+            Prop("cornerRadius") { view: FaderBoard, radius: Float -> view.cornerRadius = radius }
             Prop("fontFamily") { view: FaderBoard, name: String ->
                 view.typeface = ReactFontManager.getInstance().getTypeface(name, 800, false, view.context.assets)
             }

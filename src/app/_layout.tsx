@@ -4,19 +4,62 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { Appearance, AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { engine, useEngine } from 'zmusic-engine';
 
+import { Curtain } from '@/components/curtain';
 import { useMusicAccess } from '@/hooks/use-music-access';
 import { Loading } from '@/screens/loading';
-import { Paint, poster, useTheme } from '@/theme';
+import { LookContext, Paint, useTheme, WearContext } from '@/theme';
 import { signature } from '@/utils/library';
+import { lookFrom, styles, type Look } from '@/utils/look';
+import { themes } from '@/utils/palette';
 
 SplashScreen.preventAutoHideAsync();
 
+const modeOf = ({ style, mode }: Look) => (styles[style].alwaysDark ? 'dark' : mode);
+/** Android's own parts, like the keyboard and the switches, follow this too. */
+const setMode = (look: Look) => Appearance.setColorScheme(modeOf(look));
+setMode(lookFrom(engine.getLook()));
+
 export default function RootLayout() {
-  const { isDark, colors: house } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [look, setLook] = useState(() => lookFrom(engine.getLook()));
+  /** The look that's on its way in, and the tap that started it. */
+  const [next, setNext] = useState<{ look: Look; x: number; y: number } | null>(null);
+  const put = (look: Look) => {
+    setMode(look);
+    setLook(look);
+  };
+  const wear = (change: Partial<Look>, x: number, y: number) => {
+    const picked = { ...look, ...change };
+    engine.setLook(picked);
+    if (reducedMotion) put(picked);
+    else setNext({ look: picked, x, y });
+  };
+  return (
+    <LookContext value={look}>
+      <WearContext value={wear}>
+        <Dressed />
+      </WearContext>
+      {next && (
+        <Curtain
+          x={next.x}
+          y={next.y}
+          color={themes[next.look.theme].palettes[0][modeOf(next.look) === 'dark' ? 'dark' : 'light'].near}
+          onCover={() => put(next.look)}
+          onGone={() => setNext(null)}
+        />
+      )}
+    </LookContext>
+  );
+}
+
+/** The app in the colors of the artist that plays. */
+function Dressed() {
+  const { isDark, poster, colors: house } = useTheme();
   const player = useEngine('player');
   const playing = player?.id ? player : null;
   const colors = playing ? poster(signature(playing), isDark) : house;

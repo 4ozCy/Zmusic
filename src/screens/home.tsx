@@ -14,7 +14,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { useSeriousErrors } from '@/hooks/use-serious-errors';
 import { useToday } from '@/hooks/use-today';
-import { overhang, radius, space, type, useTheme } from '@/theme';
+import { overhang, space, type, useTheme } from '@/theme';
 import { duration, songs } from '@/utils/format';
 import { artistsOf, dailyMix, recentlyAdded, type Artist } from '@/utils/library';
 
@@ -48,7 +48,7 @@ export function Home() {
 }
 
 function Heading({ title, detail }: { title: string; detail?: string }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const hasErrors = useSeriousErrors();
   return (
     <View style={{ flexDirection: 'row', paddingLeft: space.edge, paddingRight: space.md, paddingTop: space.md }}>

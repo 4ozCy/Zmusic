@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pressable, type AccessibilityState, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, type AccessibilityState, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { duration, easeOut, spring } from '@/motion';
 
 type Props = {
   label: string;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   onLongPress?: () => void;
   state?: AccessibilityState;
   disabled?: boolean;

@@ -1,13 +1,14 @@
 import { Image, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Paint, poster } from '@/theme';
+import { Paint, useTheme } from '@/theme';
 import { initial, signature } from '@/utils/library';
 
 type Song = { id: string | null; title: string; artist: string };
 
 /** The cover in the song's file. A letter too big for its square shows through when there is none. */
 export function Cover({ song, size }: { song: Song; size: number }) {
+  const { poster } = useTheme();
   const name = signature(song);
   // Bright in the dark theme too, as a cover would be.
   const colors = poster(name, false);

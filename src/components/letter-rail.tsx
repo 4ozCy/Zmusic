@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { Text } from '@/components/text';
-import { radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 /** Its width. */
 export const RAIL = 28;
@@ -16,7 +16,7 @@ type Props = { letters: string[]; bottom: number; onLetter: (index: number) => v
  * per letter.
  */
 export function LetterRail({ letters, bottom, onLetter }: Props) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const height = useRef(1);
   const last = useRef(-1);
   const [held, setHeld] = useState<number | null>(null);

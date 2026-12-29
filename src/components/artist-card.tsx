@@ -3,12 +3,13 @@ import { useRef } from 'react';
 import { useWindowDimensions, View, type HostInstance, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 
+import { Edge } from '@/components/edge';
 import { takeOff } from '@/components/flight';
 import { Painted } from '@/components/painted';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Text } from '@/components/text';
-import { radius, space } from '@/theme';
+import { space, useTheme } from '@/theme';
 import { posterSize, songs } from '@/utils/format';
 import type { Artist } from '@/utils/library';
 
@@ -22,6 +23,7 @@ type Props = {
 
 /** An artist's poster, in their colors. Tap it and its record flies to their page. */
 export function ArtistCard({ artist, width, height, scroll }: Props) {
+  const { radius } = useTheme();
   const { fontScale } = useWindowDimensions();
   const record = useRef<HostInstance>(null);
   const { name, tracks } = artist;
@@ -57,6 +59,7 @@ export function ArtistCard({ artist, width, height, scroll }: Props) {
           </Text>
           <Text variant="small">{songs(tracks.length)}</Text>
         </View>
+        <Edge cornerRadius={radius.key} />
       </Painted>
     </Press>
   );

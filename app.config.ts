@@ -60,6 +60,35 @@ const config: ExpoConfig = {
                 },
               ],
             },
+            // One for each style in `src/utils/look.ts`. Titles ask for 800, and Android would smear a lighter one to get it.
+            {
+              fontFamily: 'Archivo Black',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/archivo-black/400Regular/ArchivoBlack_400Regular.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'Jersey 10',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/jersey-10/400Regular/Jersey10_400Regular.ttf', weight: 400 },
+                { path: './node_modules/@expo-google-fonts/jersey-10/400Regular/Jersey10_400Regular.ttf', weight: 600 },
+                { path: './node_modules/@expo-google-fonts/jersey-10/400Regular/Jersey10_400Regular.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'Chakra Petch',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/chakra-petch/400Regular/ChakraPetch_400Regular.ttf', weight: 400 },
+                { path: './node_modules/@expo-google-fonts/chakra-petch/600SemiBold/ChakraPetch_600SemiBold.ttf', weight: 600 },
+                { path: './node_modules/@expo-google-fonts/chakra-petch/700Bold/ChakraPetch_700Bold.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'DM Serif Display',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/dm-serif-display/400Regular/DMSerifDisplay_400Regular.ttf', weight: 800 },
+              ],
+            },
           ],
         },
       },

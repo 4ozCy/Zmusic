@@ -1,9 +1,9 @@
 import { Press } from '@/components/press';
 import { Text } from '@/components/text';
-import { radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export function Chip({ title, selected, onPress }: { title: string; selected?: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   return (
     <Press
       label={title}

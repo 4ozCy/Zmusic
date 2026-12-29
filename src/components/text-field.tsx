@@ -1,10 +1,10 @@
 import { TextInput, type TextInputProps } from 'react-native';
 
-import { fontFamily, radius, space, type, useTheme } from '@/theme';
+import { space, type, useTheme } from '@/theme';
 
 /** For names and links, so nothing corrects what you type. */
 export function TextField({ invalid, ...props }: Omit<TextInputProps, 'style'> & { invalid: boolean }) {
-  const { colors } = useTheme();
+  const { body, colors, radius } = useTheme();
   return (
     <TextInput
       autoCorrect={false}
@@ -15,7 +15,7 @@ export function TextField({ invalid, ...props }: Omit<TextInputProps, 'style'> &
       style={{
         ...type.heading,
         lineHeight: undefined,
-        fontFamily,
+        fontFamily: body.family,
         color: colors.text,
         padding: space.lg,
         borderRadius: radius.md,

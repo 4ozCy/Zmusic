@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { use } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { engine, useEngine } from 'zmusic-engine';
 
@@ -9,11 +10,12 @@ import { ListRow } from '@/components/list-row';
 import { SwitchRow } from '@/components/switch-row';
 import { Text } from '@/components/text';
 import { useSeriousErrors } from '@/hooks/use-serious-errors';
-import { space, useTheme } from '@/theme';
+import { LookContext, space, useTheme } from '@/theme';
 import { songs } from '@/utils/format';
+import { themes } from '@/utils/palette';
 
 export function Settings() {
-  const { colors } = useTheme();
+  const { colors, title } = useTheme();
   const volumeShortcuts = useEngine('volumeShortcuts');
   const equalizer = useEngine('equalizer');
   const scan = useEngine('scan');
@@ -32,6 +34,12 @@ export function Settings() {
           onPress={() => router.push('/update')}
         />
       )}
+      <ListRow
+        title="Look"
+        detail={`${title}, ${themes[use(LookContext).theme].title.toLowerCase()}`}
+        trailing={chevron}
+        onPress={() => router.push('/look')}
+      />
       <ListRow
         title="Equalizer"
         detail={equalizer?.enabled ? (equalizer.preset ?? 'Custom') : 'Off'}

@@ -17,6 +17,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
 - **Equalizer:** ten faders from 31 Hz to 16 kHz. Draw across them with one finger to shape the sound, or pick one of eleven presets by its picture. There's a bass boost and a preamp too. The engine filters the audio itself, so the bands are the same on each phone.
 - **Audio extraction:** paste a YouTube or SoundCloud link in Settings and Zmusic saves the audio in `Music/Zmusic`, with a square cover if you want one. A small server (zpull) fetches the song, so it sees the link. Only extract what you have the right to copy.
+- **Look:** pick one of five styles in Settings (Liquid, Block, Pixel, Neon or Paper), one of seven sets of colors, and light or dark. The new look spreads over the screen from your tap.
 - **Bluetooth volume shortcuts:** press volume up twice for the next song, down twice for the previous one, or up three times to play or pause. The phone's own volume buttons count too. You can turn this off in Settings.
 - **Bug log:** crashes, playback errors and scan failures, stored on your phone. Open it from Settings.
 
@@ -24,9 +25,10 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 
 ## Design
 
+- A style changes the letters, the corners, the panes, the background and the edge of the dock. `src/utils/look.ts` lists the five, and `glass.tsx`, `edge.tsx`, `backdrop.tsx` and `ShoreView.kt` draw them. The points below describe Liquid, the first one.
 - The controls are panes of glass over your music. On Android 13 and newer they blur what's behind them and bend it at the edge. Android 12 blurs it. Older versions get panes that are close to solid.
 - The song and the tabs sit on a block of solid ink with waves along its top edge. The waves swell over the tab you're in and move to the music. `ShoreView.kt` draws them.
-- Two large discs sit behind each screen, in the colors of the artist who is playing. Zmusic has eight sets of colors, picks one by a hash of the name, and makes a light and a dark version of each.
+- Two large discs sit behind each screen, in the colors of the artist who is playing. "Colors of the song" has eight palettes, and a hash of the name picks one. The other sets of colors work the same way, with palettes that belong together. Each palette has a light and a dark version.
 - Covers come from your files. A song without one gets the first letter of its artist, on a square in lists and on the label of the record.
 - The record is a native view, so it turns without work for JavaScript. The arm comes down to play, moves in with the song and lifts for a pause.
 - The halo and sparks around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
@@ -37,7 +39,7 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
 - The equalizer's board is a native view too. The music moves inside each fader, up to the knob you set.
 - Switches are native Jetpack Compose controls from `@expo/ui`.
-- Type sizes and spacing live in `src/theme.ts`, colors in `src/utils/palette.ts`. A test checks that text stays readable on the glass.
+- Type sizes and spacing live in `src/theme.ts`, colors in `src/utils/palette.ts`. A test checks each palette for readable text on the glass and on the background.
 
 ## Code
 
@@ -47,7 +49,7 @@ src/
   screens/      what each route shows
   components/   shared pieces: rows, buttons, keys, glass
   hooks/        permission, sleep countdown, error badge
-  utils/        formatting, daily mix, search, with tests
+  utils/        formatting, daily mix, search, styles, colors, with tests
   theme.ts      type, spacing, the theme hook
   motion.ts     timing for the animations
 modules/zmusic-engine/

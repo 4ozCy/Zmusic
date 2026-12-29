@@ -8,7 +8,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { NowPlayingBar } from '@/components/now-playing-bar';
 import { Shore } from '@/components/shore';
 import { Text } from '@/components/text';
-import { radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export const tabs = [
   { name: 'index', href: '/', title: 'Home', icon: 'home' },
@@ -72,7 +72,7 @@ function TabBar({ current, onPick, fill }: { current: number; onPick: (tab: numb
 
 /** Marks the current tab. It stretches on the way to the next one, like a drop of water. */
 function Drop({ slot, at }: { slot: number; at: number }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const reducedMotion = useReducedMotion();
   const target = slot * at;
   const x = useSharedValue(target);

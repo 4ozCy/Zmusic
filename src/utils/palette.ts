@@ -48,8 +48,16 @@ function dark(bright: string, deep: string, glow: string): Palette {
 }
 
 /** Two inks and a second bright one that goes with them. */
-export const palettes = (
-  [
+type Inks = readonly [bright: string, deep: string, glow: string];
+
+const set = (title: string, inks: Inks[]) => ({
+  title,
+  palettes: inks.map((ink) => ({ light: light(...ink), dark: dark(...ink) })),
+});
+
+/** An artist gets one palette of the set, so a theme still tells them apart. */
+export const themes = {
+  song: set('Colors of the song', [
     ['#FF7A59', '#130E3E', '#FFC24B'],
     ['#F5B81C', '#35093F', '#FF8F6B'],
     ['#FFA3BE', '#0A311C', '#FFC98A'],
@@ -58,5 +66,39 @@ export const palettes = (
     ['#C0A9F7', '#3A1A06', '#FFA9C9'],
     ['#E9DEC4', '#1B27A8', '#A9C8FF'],
     ['#7EDDB5', '#4B0B34', '#D6E86B'],
-  ] as const
-).map(([bright, deep, glow]) => ({ light: light(bright, deep, glow), dark: dark(bright, deep, glow) }));
+  ]),
+  midnight: set('Midnight', [
+    ['#D5D8DE', '#121317', '#B4BAC6'],
+    ['#C3CAD6', '#0D1118', '#DADDE3'],
+    ['#DDD9D3', '#171412', '#BFBBB6'],
+  ]),
+  sunset: set('Sunset', [
+    ['#FF8A5C', '#33082B', '#FFC24B'],
+    ['#FFB347', '#450A22', '#FF9A8A'],
+    ['#FF9EB0', '#340A3A', '#FFB35C'],
+  ]),
+  ocean: set('Ocean', [
+    ['#6FD3E8', '#06263F', '#8FB8FF'],
+    ['#8CC4FF', '#0A1F4D', '#7FE0D0'],
+    ['#7FE3CF', '#053238', '#9CCBFF'],
+  ]),
+  forest: set('Forest', [
+    ['#A8D672', '#12301A', '#E6D66B'],
+    ['#8FD6A0', '#0D2F2A', '#CFE07A'],
+    ['#D9CF8A', '#26300F', '#9FD6A8'],
+  ]),
+  candy: set('Candy', [
+    ['#FF9FD0', '#3D0B45', '#B9A6FF'],
+    ['#C7B0FF', '#2E0F55', '#FFA9C9'],
+    ['#9FDCFF', '#2A1259', '#FFB3E0'],
+  ]),
+  gold: set('Gold', [
+    ['#E8C46A', '#2A1A05', '#F0DDA8'],
+    ['#F0D9A0', '#33170A', '#E0B070'],
+    ['#DDB98A', '#1F1712', '#F2CF7A'],
+  ]),
+};
+
+export type ThemeName = keyof typeof themes;
+
+export const everyPalette = Object.values(themes).flatMap(({ palettes }) => palettes);

@@ -117,6 +117,10 @@ declare class ZmusicEngine extends NativeModule<EngineEvents> {
   cancelSleepTimer(): void;
   setVolumeShortcuts(on: boolean): void;
 
+  /** What the last `setLook` saved. Empty on a new phone. */
+  getLook(): Record<string, unknown>;
+  setLook(look: Record<string, string>): void;
+
   setEqEnabled(on: boolean): void;
   setEqPreset(label: string): void;
   setEqBand(band: number, db: number): void;
@@ -212,10 +216,11 @@ type ShoreViewProps = ViewProps & {
   edge: string;
   /** Where the waves swell, from the left. Less than 0 for nowhere. */
   crest: number;
+  shape: 'waves' | 'steps' | 'flat';
   playing: boolean;
 };
 
-/** A solid block with waves along its top edge, which move to the music while `playing`. */
+/** A solid block with waves, steps or a straight line along its top edge, which move to the music while `playing`. */
 export const ShoreView = requireNativeView<ShoreViewProps>('ZmusicGlass', 'ShoreView');
 
 type TunnelViewProps = ViewProps & {
@@ -252,6 +257,7 @@ type FaderBoardProps = ViewProps & {
   track: string;
   /** The faders while the equalizer is off. */
   rest: string;
+  cornerRadius: number;
   fontFamily: string;
   /** For each fader a finger sets, and once with `held` false when it lifts. */
   onSet: (event: { nativeEvent: { band: number; db: number; held: boolean } }) => void;

@@ -20,7 +20,7 @@ import { Text } from '@/components/text';
 import { UpNext } from '@/components/up-next';
 import { useSleepLabel } from '@/hooks/use-sleep-label';
 import { useMotion } from '@/motion';
-import { overhang, radius, space, touch } from '@/theme';
+import { overhang, space, touch, useTheme } from '@/theme';
 import { posterSize } from '@/utils/format';
 
 const seek = (ms: number) => engine.seek(ms);
@@ -156,10 +156,11 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
   const sleep = useSleepLabel();
   const equalizerOn = useEngine('equalizer')?.enabled ?? false;
   const id = player?.id;
+  const { radius } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.md }}>
       <IconButton glass icon="chevronDown" label="Close player" size={32} onPress={() => router.back()} />
-      <Glass cornerRadius={touch / 2} style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Glass cornerRadius={radius.full} style={{ flexDirection: 'row', alignItems: 'center' }}>
         {sleep && (
           <Text variant="label" accessible={false} style={{ paddingLeft: space.lg }}>
             {sleep}
@@ -206,6 +207,7 @@ function Title({ title, width, height }: { title: string; width: number; height:
 }
 
 function Transport({ player }: { player: PlayerState }) {
+  const { radius } = useTheme();
   const { id, durationMs, isPlaying, shuffle, repeatMode } = player;
   if (!id) return null;
   const repeat = { off: 'Repeat off', one: 'Repeat one', all: 'Repeat all' }[repeatMode];
@@ -222,7 +224,7 @@ function Transport({ player }: { player: PlayerState }) {
           flex={1.7}
           height={84}
           // Round at rest, like the other keys while the music plays.
-          cornerRadius={isPlaying ? radius.key : 42}
+          cornerRadius={isPlaying ? radius.key : Math.min(radius.full, 42)}
           onPress={() => engine.togglePlay()}
         >
           <PlayPauseIcon isPlaying={isPlaying} size={60} color="onAccent" />

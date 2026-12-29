@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { mix, palettes } from './palette.ts';
+import { everyPalette, mix, themes } from './palette.ts';
 
 const luminance = (color: string) =>
   [1, 3, 5]
@@ -17,15 +17,16 @@ const contrast = (a: string, b: string) => {
 /** How much the glass covers what's behind it. Keep these in step with `Glass`. */
 const CLEAR = { light: 0.4, dark: 0.5 };
 const THICK = 0.68;
-const themes = ['light', 'dark'] as const;
+const sides = ['light', 'dark'] as const;
 
-test('text is readable on the background, on its two discs, and on clear glass over them', () => {
-  for (const [i, palette] of palettes.entries()) {
-    for (const theme of themes) {
+test('text is readable on the background, on its two colors, and on a pane over them', () => {
+  for (const [i, palette] of everyPalette.entries()) {
+    for (const theme of sides) {
       const colors = palette[theme];
       const plain = [colors.background, colors.near, colors.far];
       const glass = plain.map((color) => mix(colors.glass, color, CLEAR[theme]));
-      for (const behind of [...plain, ...glass]) {
+      // Only liquid glass is clear.
+      for (const behind of [...plain, ...glass, colors.glass]) {
         for (const ink of ['text', 'secondary', 'accent', 'danger'] as const) {
           const ratio = contrast(colors[ink], behind);
           assert.ok(ratio >= 4.5, `palette ${i} ${theme}: ${ink} on ${behind} is ${ratio.toFixed(2)}`);
@@ -37,7 +38,7 @@ test('text is readable on the background, on its two discs, and on clear glass o
 });
 
 test('the song and the tabs are readable on their block of ink', () => {
-  for (const [i, { dark }] of palettes.entries()) {
+  for (const [i, { dark }] of everyPalette.entries()) {
     for (const ink of ['text', 'secondary', 'accent'] as const) {
       const ratio = contrast(dark[ink], dark.onAccent);
       assert.ok(ratio >= 4.5, `palette ${i}: ${ink} is ${ratio.toFixed(2)}`);
@@ -46,8 +47,8 @@ test('the song and the tabs are readable on their block of ink', () => {
 });
 
 test('text on thick glass is readable over a cover of any color', () => {
-  for (const [i, palette] of palettes.entries()) {
-    for (const theme of themes) {
+  for (const [i, palette] of everyPalette.entries()) {
+    for (const theme of sides) {
       const { glass, text, secondary } = palette[theme];
       const worst = mix(glass, theme === 'light' ? '#000000' : '#FFFFFF', THICK);
       assert.ok(contrast(text, worst) >= 4.5, `palette ${i} ${theme}: text`);
@@ -57,6 +58,7 @@ test('text on thick glass is readable over a cover of any color', () => {
 });
 
 test('the text of the loading screen is readable on each of its rings, and on the splash screen’s colors', () => {
+  const { palettes } = themes.song;
   const [{ light, dark }] = palettes;
   assert.ok(contrast(light.text, '#F7F7F8') >= 4.5);
   assert.ok(contrast(dark.text, '#101113') >= 4.5);

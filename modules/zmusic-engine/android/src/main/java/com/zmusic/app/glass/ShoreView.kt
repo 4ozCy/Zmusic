@@ -21,6 +21,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.round
 import kotlin.math.sin
 
 /**
@@ -40,6 +42,9 @@ class ShoreView(context: Context, appContext: AppContext) :
 
     /** Where the waves swell, in dp from the left, or less than 0 for nowhere. */
     var crest = -1f
+
+    /** "waves", "steps" for the same waves in blocks, or "flat". */
+    var shape = "waves"
     var playing = false
 
     private val density = resources.displayMetrics.density
@@ -165,7 +170,7 @@ class ShoreView(context: Context, appContext: AppContext) :
         invalidate()
     }
 
-    private fun settled() = !playing && flow == 0f && faded == 1f && lift == 0f && at == crest && pace == 0f
+    private fun settled() = (!playing || shape == "flat") && flow == 0f && faded == 1f && lift == 0f && at == crest && pace == 0f
 
     override fun doFrame(now: Long) {
         if (!moving) return
@@ -225,10 +230,15 @@ class ShoreView(context: Context, appContext: AppContext) :
         val wide = CREST_WIDTH * (1 + 0.5f * rush)
         val ripple = RIPPLE + 1.8f * bass + 1.5f * rush
         for (i in 0 until POINTS) {
-            val x = width / density * i / (POINTS - 1)
+            val place = width / density * i / (POINTS - 1)
+            val x = if (shape == "steps") (floor(place / BLOCK) + 0.5f) * BLOCK else place
             val far = (x - at) / wide
             val y = LEVEL - ripple * sin(x * TAU / WAVE - phase) - high * exp(-far * far)
-            tops[i] = y * density
+            tops[i] = density * when (shape) {
+                "steps" -> round(y * 2 / BLOCK) * BLOCK / 2
+                "flat" -> LEVEL
+                else -> y
+            }
         }
         if (edgeNow != fillNow) drawWater(canvas, 0f, edgeNow)
         drawWater(canvas, if (edgeNow != fillNow) LINE * density else 0f, fillNow)
@@ -282,6 +292,7 @@ class ShoreView(context: Context, appContext: AppContext) :
         const val CREST = 8f
         const val CREST_WIDTH = 48f
         const val LINE = 1.5f
+        const val BLOCK = 8f
 
         /** How far the waves move in a second, in radians. */
         const val FLOW = 1.6f

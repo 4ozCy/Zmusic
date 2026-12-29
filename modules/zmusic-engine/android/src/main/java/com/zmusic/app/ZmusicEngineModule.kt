@@ -70,6 +70,8 @@ class ZmusicEngineModule : Module() {
 
     private var installScreens: Job? = null
 
+    private val looks get() = context.getSharedPreferences("zmusic_look", Context.MODE_PRIVATE)
+
     /** Android's "install unknown apps" screen is open, and an update should start if it is allowed. */
     private var updateAfterPermission = false
 
@@ -144,6 +146,12 @@ class ZmusicEngineModule : Module() {
         Function("sleepIn") { minutes: Int -> main { container.player.sleepIn(minutes) } }
         command("sleepAtEndOfSong") { container.player.sleepAtEndOfSong() }
         command("cancelSleepTimer") { container.player.cancelSleepTimer() }
+        // How the app looks. Only JS knows what the names mean, and it needs them for its first frame.
+        Function("getLook") { -> looks.all }
+        Function("setLook") { look: Map<String, String> ->
+            looks.edit().apply { look.forEach(::putString) }.apply()
+        }
+
         Function("setVolumeShortcuts") { on: Boolean -> main { container.volumeShortcuts.setEnabled(on) } }
 
         // Any edit switches the equalizer on, so moving a slider is always heard.

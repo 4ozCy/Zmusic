@@ -107,7 +107,10 @@ class GlassView(context: Context, appContext: AppContext) :
         canvas.restore()
     }
 
-    /** The nearest source that this pane isn't part of. A source can't contain a pane that shows it. */
+    /**
+     * The nearest source that this pane isn't part of. A source can't contain a pane that shows it.
+     * One that's narrower than the pane belongs to something else, like a style's sample.
+     */
     private fun findSource(): GlassSource? {
         var child: View = this
         var parent = child.parent
@@ -122,7 +125,8 @@ class GlassView(context: Context, appContext: AppContext) :
     }
 
     private fun View.firstSource(): GlassSource? =
-        this as? GlassSource ?: (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.firstSource() }
+        if (this is GlassSource) takeIf { it.width >= this@GlassView.width }
+        else (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.firstSource() }
 
     private fun white(alpha: Float) = Color.argb((alpha * 255).toInt(), 255, 255, 255)
 

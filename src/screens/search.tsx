@@ -13,10 +13,11 @@ import { SearchField } from '@/components/search-field';
 import { SongRow, useSongRowHeight } from '@/components/song-row';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
-import { radius, space } from '@/theme';
+import { space, useTheme } from '@/theme';
 import { artistsOf, indexTracks, searchTracks } from '@/utils/library';
 
 export function Search() {
+  const { radius } = useTheme();
   const tracks = useEngine('tracks') ?? [];
   const [query, setQuery] = useState('');
   // Typing stays quick in a big library: the results may trail the text by a frame or two.

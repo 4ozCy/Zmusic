@@ -3,7 +3,7 @@ import type { AccessibilityState } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { Press } from '@/components/press';
-import { radius, touch, useTheme, type ColorName } from '@/theme';
+import { touch, useTheme, type ColorName } from '@/theme';
 
 type Props = {
   icon: IconName;
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function IconButton({ icon, label, onPress, size = 24, color, state, lit, glass }: Props) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const button = (
     <Press
       label={label}
@@ -37,5 +37,5 @@ export function IconButton({ icon, label, onPress, size = 24, color, state, lit,
       <Icon name={icon} size={size} color={color} />
     </Press>
   );
-  return glass ? <Glass cornerRadius={touch / 2}>{button}</Glass> : button;
+  return glass ? <Glass cornerRadius={radius.full}>{button}</Glass> : button;
 }

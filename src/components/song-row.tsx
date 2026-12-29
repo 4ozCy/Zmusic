@@ -6,7 +6,7 @@ import { IconButton } from '@/components/icon-button';
 import { PlayingBars } from '@/components/playing-bars';
 import { Sleeve } from '@/components/sleeve';
 import { Text } from '@/components/text';
-import { radius, space, touch, type, useTheme } from '@/theme';
+import { space, touch, type, useTheme } from '@/theme';
 
 /** Fixed for a given text size, so long lists can jump to a song without measuring rows. */
 export function useSongRowHeight(): number {
@@ -26,7 +26,7 @@ type SongLineProps = {
 };
 
 export function SongLine({ song, isCurrent, onPress, onLongPress, number, children }: SongLineProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const { title, artist } = song;
   const height = useSongRowHeight();
   return (

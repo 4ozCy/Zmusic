@@ -11,7 +11,7 @@ import { PRESET_WIDTH, PresetKey } from '@/components/preset-key';
 import { Rise } from '@/components/rise';
 import { SwitchLook } from '@/components/switch-row';
 import { Text } from '@/components/text';
-import { displayFamily, space, touch, useTheme } from '@/theme';
+import { space, touch, useTheme } from '@/theme';
 import { decibels } from '@/utils/format';
 
 const LIMIT = 12;
@@ -20,7 +20,7 @@ const LIMIT = 12;
 const hertz = (band: string) => (band.endsWith('k') ? `${band.slice(0, -1)} kHz` : `${band} Hz`);
 
 export function Equalizer() {
-  const { colors } = useTheme();
+  const { colors, display, radius } = useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const eq = useEngine('equalizer');
@@ -44,7 +44,8 @@ export function Equalizer() {
         text={colors.text}
         track={colors.pressed}
         rest={colors.line}
-        fontFamily={displayFamily}
+        cornerRadius={radius.key}
+        fontFamily={display.family}
         onSet={({ nativeEvent: { band, db, held } }) => {
           setHeld(held ? { band, db } : null);
           if (held) engine.setEqBand(band, db);

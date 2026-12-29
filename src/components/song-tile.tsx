@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useCurrentId, type Track } from 'zmusic-engine';
 
+import { Edge } from '@/components/edge';
 import { PlayingBars } from '@/components/playing-bars';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Text } from '@/components/text';
-import { overhang, Paint, poster, radius, space, type } from '@/theme';
+import { overhang, Paint, space, type, useTheme } from '@/theme';
 import { posterSize, posterWidth } from '@/utils/format';
 import { signature } from '@/utils/library';
 
@@ -36,10 +37,11 @@ type Props = {
 
 /** A song as a poster in its artist's colors. The colors swap while it's the current song. */
 export function SongTile({ track, width, height, tall, onPress }: Props) {
+  const { alwaysDark, poster, radius } = useTheme();
   const { fontScale } = useWindowDimensions();
   const isCurrent = useCurrentId() === track.id;
-  // Bright in the dark theme too, as the covers are.
-  const own = poster(signature(track), false);
+  // Bright in dark mode too, as the covers are.
+  const own = poster(signature(track), alwaysDark);
   const colors = isCurrent ? { ...own, near: own.accent, text: own.onAccent, accent: own.onAccent } : own;
 
   const disc = tall ? width * 1.05 : height * 1.5;
@@ -95,6 +97,7 @@ export function SongTile({ track, width, height, tall, onPress }: Props) {
               </Text>
             </View>
           </View>
+          <Edge cornerRadius={radius.md} />
         </View>
       </Press>
     </Paint>

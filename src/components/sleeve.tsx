@@ -3,11 +3,12 @@ import type { Track } from 'zmusic-engine';
 
 import { Cover } from '@/components/cover';
 import { PlayingBars } from '@/components/playing-bars';
-import { Paint, poster, radius, touch } from '@/theme';
+import { Paint, touch, useTheme } from '@/theme';
 import { signature } from '@/utils/library';
 
 /** A song's cover in a list. The current song shows the bars. */
 export function Sleeve({ song, isCurrent }: { song: Pick<Track, 'id' | 'title' | 'artist'>; isCurrent: boolean }) {
+  const { poster, radius } = useTheme();
   const colors = poster(signature(song), false);
   return (
     <View aria-hidden style={{ borderRadius: radius.sm, overflow: 'hidden' }}>

@@ -48,6 +48,7 @@ class FaderBoard(context: Context, appContext: AppContext) :
 
     /** A fader while the equalizer is off. */
     var rest = Color.GRAY
+    var cornerRadius = 0f
     var typeface: Typeface?
         get() = letters.typeface
         set(value) {
@@ -234,7 +235,7 @@ class FaderBoard(context: Context, appContext: AppContext) :
         val gap = GAP * density
         val wide = (width - gap * (EQ_BAND_COUNT - 1)) / EQ_BAND_COUNT
         if (wide <= 0f || lowest() <= highest()) return
-        val corner = minOf(12 * density, wide / 2)
+        val corner = minOf(cornerRadius * density, wide / 2)
         val knob = KNOB * density
         val floor = height.toFloat()
         // The part with the frequency on it stays solid.

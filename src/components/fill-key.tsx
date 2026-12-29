@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/text';
-import { radius, space, useTheme, type ColorName } from '@/theme';
+import { space, useTheme, type ColorName } from '@/theme';
 
 type Props = {
   label: string;
@@ -28,7 +28,7 @@ type Props = {
 
 /** A key that fills from the left. Drag it, or tap a place on it. */
 export function FillKey({ label, valueText, left, right, share, stops, inScroll, disabled, onDrag, onRelease, onNudge }: Props) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const width = useSharedValue(0);
   const full = useSharedValue(share);
   const dragging = useSharedValue(false);

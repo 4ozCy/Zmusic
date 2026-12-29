@@ -17,7 +17,7 @@ import { PlayKeys } from '@/components/play-keys';
 import { Rise } from '@/components/rise';
 import { SongRow } from '@/components/song-row';
 import { Text } from '@/components/text';
-import { overhang, Paint, poster, space, useTheme } from '@/theme';
+import { overhang, Paint, space, useTheme } from '@/theme';
 import { posterSize } from '@/utils/format';
 
 type Props = {
@@ -37,7 +37,7 @@ type Props = {
 
 /** An artist or an album: a picture, a name as large as fits, and the songs. */
 export function Collection({ colorsOf, ...props }: Props) {
-  const { isDark } = useTheme();
+  const { isDark, poster } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Paint value={poster(colorsOf, isDark)}>

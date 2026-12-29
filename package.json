@@ -10,7 +10,11 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@expo-google-fonts/archivo-black": "^0.4.1",
+    "@expo-google-fonts/chakra-petch": "^0.4.1",
+    "@expo-google-fonts/dm-serif-display": "^0.4.2",
     "@expo-google-fonts/fira-sans-extra-condensed": "~0.4.1",
+    "@expo-google-fonts/jersey-10": "^0.4.1",
     "@expo-google-fonts/material-symbols": "^0.4.57",
     "@expo-google-fonts/schibsted-grotesk": "~0.4.2",
     "@expo/ui": "~58.2.1",

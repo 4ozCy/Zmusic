@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { Press } from '@/components/press';
 import { Text } from '@/components/text';
-import { radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 /** The room a preset's curve needs: the built-in ones go from -2 to +5.5 dB. */
 const LOW = -4;
@@ -15,7 +15,7 @@ type Props = { title: string; gainsDb: number[]; selected: boolean; onPress: () 
 
 /** A preset, with a small picture of what it does to the ten bands. */
 export function PresetKey({ title, gainsDb, selected, onPress }: Props) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const ink = selected ? 'onAccent' : 'text';
   return (
     <Press

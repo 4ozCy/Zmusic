@@ -4,16 +4,16 @@ import { TextInput } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
-import { fontFamily, space, type, useTheme } from '@/theme';
+import { space, type, useTheme } from '@/theme';
 
 type Props = { label: string; placeholder: string; value: string; onChange: (text: string) => void };
 
 export function SearchField({ label, placeholder, value, onChange }: Props) {
-  const { colors } = useTheme();
+  const { body, colors, radius } = useTheme();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   return (
     <Glass
-      cornerRadius={28}
+      cornerRadius={radius.key}
       style={{ flexDirection: 'row', alignItems: 'center', margin: space.lg, paddingLeft: space.edge, paddingRight: space.xs }}
     >
       <Icon name="search" color="secondary" />
@@ -29,7 +29,7 @@ export function SearchField({ label, placeholder, value, onChange }: Props) {
         returnKeyType="search"
         cursorColor={colors.accent}
         selectionColor={colors.accent}
-        style={{ ...type.body, lineHeight: undefined, fontFamily, color: colors.text, flex: 1, minHeight: 56, paddingHorizontal: space.md }}
+        style={{ ...type.body, lineHeight: undefined, fontFamily: body.family, color: colors.text, flex: 1, minHeight: 56, paddingHorizontal: space.md }}
       />
       {value !== '' && (
         <IconButton

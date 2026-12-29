@@ -3,9 +3,10 @@ import Animated, { useReducedMotion, type AnimatedStyle } from 'react-native-rea
 import type { Track } from 'zmusic-engine';
 
 import { Cover } from '@/components/cover';
+import { Edge } from '@/components/edge';
 import { Record } from '@/components/record';
 import { duration, spring } from '@/motion';
-import { radius } from '@/theme';
+import { useTheme } from '@/theme';
 
 /** Room for the sleeve's shadow. */
 const SHADE = 24;
@@ -21,6 +22,7 @@ type Props = {
 
 /** A sleeve with its record. The record sticks out on the right, past the size. */
 export function Jacket({ song, size, out = 0.14, slide }: Props) {
+  const { radius } = useTheme();
   const reducedMotion = useReducedMotion();
   const disc = PixelRatio.roundToNearestPixel(size * 0.94);
   return (
@@ -44,6 +46,7 @@ export function Jacket({ song, size, out = 0.14, slide }: Props) {
         <View style={{ borderRadius: radius.sm, boxShadow: '4px 6px 14px #00000040' }}>
           <View style={{ borderRadius: radius.sm, overflow: 'hidden' }}>
             <Cover song={song} size={size} />
+            <Edge cornerRadius={radius.sm} />
           </View>
         </View>
       </View>

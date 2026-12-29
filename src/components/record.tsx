@@ -8,7 +8,7 @@ import { Flight } from '@/components/flight';
 import { Text } from '@/components/text';
 import { usePosition } from '@/hooks/use-position';
 import { duration, easeInOut, useMotion } from '@/motion';
-import { poster, radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 import { clock } from '@/utils/format';
 import { signature } from '@/utils/library';
 
@@ -34,7 +34,7 @@ type Props = {
 
 /** A record with the song's cover as its label. */
 export function Record({ song, size, room = size, spinning, progress = -1, onWind }: Props) {
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, poster } = useTheme();
   // Reaches under the vinyl a little, or its sides show as flat spots.
   const label = PixelRatio.roundToNearestPixel(size * LABEL) + 2;
   return (
@@ -64,7 +64,7 @@ export function Record({ song, size, room = size, spinning, progress = -1, onWin
  * moves in as the song goes on. Turn the record with a finger to wind the song.
  */
 export function Turntable({ player, room, forward }: { player: Player; room: number; forward: boolean }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const { rollIn, shrink } = useMotion();
   const [landed, setLanded] = useState<string | null>(null);
   useEffect(() => {
