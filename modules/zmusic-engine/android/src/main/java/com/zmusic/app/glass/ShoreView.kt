@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.os.Build
 import android.view.Choreographer
+import android.view.View
 import android.view.Window
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
@@ -17,6 +18,7 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.sin
 
@@ -25,7 +27,8 @@ import kotlin.math.sin
  * [crest]. When the block gets taller, it rises to its new height.
  *
  * Native, for the same reason as [RecordView]. The waves are a strip of triangles, because Android
- * draws a moving path on the CPU.
+ * draws a moving path on the CPU. They have a view of their own: each step of them makes Android draw
+ * all that's behind that view again, so it's no taller than it has to be.
  */
 class ShoreView(context: Context, appContext: AppContext) :
     ExpoView(context, appContext), Choreographer.FrameCallback {
@@ -45,10 +48,15 @@ class ShoreView(context: Context, appContext: AppContext) :
     private val mesh = FloatArray(POINTS * 4)
     private val meshColors = IntArray(POINTS * 2)
 
+    private val waves = object : View(context) {
+        override fun onDraw(canvas: Canvas) = drawWaves(canvas)
+    }
+
     private var visible = false
     private var moving = false
     private var seen = false
     private var last = 0L
+    private var drawn = 0L
 
     private var fillFrom = 0
     private var fillNow = 0
@@ -69,6 +77,7 @@ class ShoreView(context: Context, appContext: AppContext) :
 
     init {
         setWillNotDraw(false)
+        addView(waves)
     }
 
     // ExpoView is a LinearLayout. React Native sets the size.
@@ -79,9 +88,16 @@ class ShoreView(context: Context, appContext: AppContext) :
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
+        waves.layout(0, 0, width, ceil(DEEP * density).toInt())
         // Turning the phone changes both.
         if (seen && width == oldWidth) lift = (lift + height - oldHeight).coerceAtLeast(0f) else seen = false
         update()
+    }
+
+    /** Android doesn't call [onVisibilityAggregated] for a screen that leaves with an animation. */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        onVisibilityAggregated(false)
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -125,13 +141,20 @@ class ShoreView(context: Context, appContext: AppContext) :
             swell = if (crest < 0f) 0f else 1f
             lift = 0f
         }
-        invalidate()
+        redraw()
         val move = visible && animated && !settled()
         if (move == moving) return
         moving = move
         last = 0L
         val choreographer = Choreographer.getInstance()
         if (move) choreographer.postFrameCallback(this) else choreographer.removeFrameCallback(this)
+    }
+
+    private fun redraw() {
+        // Whole pixels, or a gap shows between the waves and the block.
+        waves.translationY = lift.toInt().toFloat()
+        waves.invalidate()
+        invalidate()
     }
 
     private fun settled() = !playing && flow == 0f && faded == 1f && lift == 0f && at == crest && pace == 0f
@@ -141,6 +164,7 @@ class ShoreView(context: Context, appContext: AppContext) :
         // Capped, so a stutter doesn't make the waves jump.
         val seconds = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.05f)
         last = now
+        val drifting = faded == 1f && lift == 0f && at == crest && pace == 0f
 
         faded = (faded + seconds / FADE).coerceAtMost(1f)
         fillNow = ColorUtils.blendARGB(fillFrom, fillTo, faded)
@@ -169,12 +193,22 @@ class ShoreView(context: Context, appContext: AppContext) :
         lift = ease(lift, 0f, seconds, 0.09f)
         if (lift < 0.5f) lift = 0f
 
-        invalidate()
+        if (!drifting) {
+            redraw()
+        } else if (now - drawn > DRIFT_NS) {
+            drawn = now
+            waves.invalidate()
+        }
         moving = !settled()
         if (moving) Choreographer.getInstance().postFrameCallback(this)
     }
 
     override fun onDraw(canvas: Canvas) {
+        paint.color = fillNow
+        canvas.drawRect(0f, (waves.height + lift.toInt()).toFloat(), width.toFloat(), height.toFloat(), paint)
+    }
+
+    private fun drawWaves(canvas: Canvas) {
         if (width == 0) return
         seen = true
         // A fast crest is wide and low, and stirs the water.
@@ -186,16 +220,14 @@ class ShoreView(context: Context, appContext: AppContext) :
             val x = width / density * i / (POINTS - 1)
             val far = (x - at) / wide
             val y = LEVEL - ripple * sin(x * TAU / WAVE - phase) - high * exp(-far * far)
-            tops[i] = y * density + lift
+            tops[i] = y * density
         }
         if (edgeNow != fillNow) drawWater(canvas, 0f, edgeNow)
         drawWater(canvas, if (edgeNow != fillNow) LINE * density else 0f, fillNow)
     }
 
     private fun drawWater(canvas: Canvas, below: Float, color: Int) {
-        val floor = DEEP * density + lift
-        paint.color = color
-        canvas.drawRect(0f, floor, width.toFloat(), height.toFloat(), paint)
+        val floor = waves.height.toFloat()
         val step = width / (POINTS - 1f)
         if (Build.VERSION.SDK_INT < 29) {
             path.rewind()
@@ -203,6 +235,7 @@ class ShoreView(context: Context, appContext: AppContext) :
             for (i in 0 until POINTS) path.lineTo(step * i, tops[i] + below)
             path.lineTo(width.toFloat(), floor)
             path.close()
+            paint.color = color
             canvas.drawPath(path, paint)
             return
         }
@@ -245,6 +278,9 @@ class ShoreView(context: Context, appContext: AppContext) :
         /** How far the waves move in a second, in radians. */
         const val FLOW = 1.6f
         const val FADE = 0.32f
+
+        /** A slow wave needs no more than 30 steps a second. */
+        const val DRIFT_NS = 28_000_000L
         const val PULL = 190f
         const val DRAG = 17f
 

@@ -153,6 +153,12 @@ class RecordView(context: Context, appContext: AppContext) :
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
 
     /** Covers a closed app, a dark screen and another page on top. */
+    /** Android doesn't call [onVisibilityAggregated] for a screen that leaves with an animation. */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        onVisibilityAggregated(false)
+    }
+
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         visible = isVisible

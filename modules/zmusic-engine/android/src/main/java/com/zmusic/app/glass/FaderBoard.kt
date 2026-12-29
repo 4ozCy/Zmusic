@@ -106,6 +106,12 @@ class FaderBoard(context: Context, appContext: AppContext) :
         if (Build.VERSION.SDK_INT >= 29) systemGestureExclusionRects = listOf(Rect(0, 0, width, height))
     }
 
+    /** Android doesn't call [onVisibilityAggregated] for a screen that leaves with an animation. */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        onVisibilityAggregated(false)
+    }
+
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         visible = isVisible
