@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
 import { ArtistCard } from '@/components/artist-card';
@@ -14,8 +15,8 @@ import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { useSeriousErrors } from '@/hooks/use-serious-errors';
 import { useToday } from '@/hooks/use-today';
-import { overhang, space, type, useTheme } from '@/theme';
-import { duration, songs } from '@/utils/format';
+import { overhang, space, touch, type, useTheme } from '@/theme';
+import { duration, posterSize, songs } from '@/utils/format';
 import { artistsOf, dailyMix, recentlyAdded, type Artist } from '@/utils/library';
 
 export function Home() {
@@ -50,10 +51,15 @@ export function Home() {
 function Heading({ title, detail }: { title: string; detail?: string }) {
   const { colors, radius } = useTheme();
   const hasErrors = useSeriousErrors();
+  const { width, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Next to the settings key. A long day or large text would break the word in two.
+  const room = width - insets.left - insets.right - space.edge - space.md - touch;
+  const size = Math.min(posterSize(title, room / fontScale, Infinity), type.poster.fontSize);
   return (
     <View style={{ flexDirection: 'row', paddingLeft: space.edge, paddingRight: space.md, paddingTop: space.md }}>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text variant="poster" accessibilityRole="header" style={overhang(type.poster.fontSize)}>
+        <Text variant="poster" accessibilityRole="header" style={{ fontSize: size, lineHeight: size * 0.94, ...overhang(size) }}>
           {title}
         </Text>
         {detail && <Text variant="label">{detail}</Text>}
