@@ -9,7 +9,6 @@ import {
   byName,
   dailyMix,
   indexTracks,
-  initial,
   letterOf,
   recentlyAdded,
   rowKeys,
@@ -108,12 +107,4 @@ test('queue rows keep their key when the rows above them go, and repeats get the
 test('a song wears its artist, or itself when the artist is unknown', () => {
   assert.equal(signature(track(1, 'Amber', 'Tomás Rey')), 'Tomás Rey');
   assert.equal(signature(track(2, 'Recording 4', 'Unknown artist')), 'Recording 4');
-});
-
-test('the letter on a sleeve', () => {
-  assert.equal(initial('The Fennel Street Band'), 'F');
-  assert.equal(initial('theo'), 'T');
-  assert.equal(initial('The'), 'T');
-  assert.equal(initial('🎧 tape'), '🎧');
-  assert.equal(initial(' '), '');
 });

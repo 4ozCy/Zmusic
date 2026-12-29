@@ -33,11 +33,6 @@ export function signature({ title, artist }: { title: string; artist: string }):
   return artist === UNKNOWN_ARTIST ? title : artist;
 }
 
-/** The letter on a sleeve. "The Fennel Street Band" gets an F. */
-export function initial(name: string): string {
-  return ([...name.trim().replace(/^the\s+/i, '')][0] ?? '').toUpperCase();
-}
-
 /** The heading a title sits under: its first letter without accents, or # for the rest. */
 export function letterOf(title: string): string {
   const first = fold(title.trim()).charAt(0).toUpperCase();
