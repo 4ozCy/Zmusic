@@ -31,7 +31,7 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - Two large discs sit behind each screen, in the colors of the artist who is playing. "Colors of the song" has eight palettes, and a hash of the name picks one. The other sets of colors work the same way, with palettes that belong together. Each palette has a light and a dark version.
 - Covers come from your files. A song without one gets the app's logo in the colors of its artist.
 - The record is a native view, so it turns without work for JavaScript. The arm comes down to play, moves in with the song and lifts for a pause.
-- The halo and sparks around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
+- The halo, sparks and music notes around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
 - Turn the record with a finger to move through the song, 15 seconds per turn.
 - Tap the now playing bar and its small record grows into the player's. An artist's record and an album's sleeve fly to their pages the same way.
 - Records in lists and on pages stand still. A turning one would make each pane of glass over it blur again in each frame.

@@ -2,11 +2,14 @@ package com.zmusic.app.glass
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.SweepGradient
@@ -32,7 +35,7 @@ import kotlin.random.Random
  * A vinyl record with its child as the label. It turns while [playing], and takes a moment to get up
  * to speed and to stop, like a real one.
  *
- * With room around the disc, a halo and sparks move to the music there. With [progress], that room
+ * With room around the disc, a halo, sparks and notes move to the music there. With [progress], that room
  * shows how far the song is.
  *
  * Native, because a loop in Reanimated commits a new view tree for each frame. Android draws large
@@ -65,7 +68,7 @@ class RecordView(context: Context, appContext: AppContext) :
     val onWind by EventDispatcher()
 
     private val density = resources.displayMetrics.density
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -93,6 +96,11 @@ class RecordView(context: Context, appContext: AppContext) :
     private var sinceBeat = 0f
     private val sparks = Array(SPARKS) { Spark() }
     private var nextSpark = 0
+    private val notes = Array(NOTES) { Note() }
+    private val single by lazy { stamp(SINGLE) }
+    private val pair by lazy { stamp(PAIR) }
+    private var nextNote = 0
+    private var sinceNote = 0f
 
     private var held = false
     private var grip = 0f
@@ -138,6 +146,20 @@ class RecordView(context: Context, appContext: AppContext) :
         var direction = 0f
         var away = 0f
         var pace = 0f
+        var size = 0f
+        var life = 0f
+    }
+
+    /** Starts behind the disc's edge and rises beside it. */
+    private class Note {
+        var paired = false
+        /** 1 for the right, -1 for the left. */
+        var side = 1f
+        /** Where it starts, in radians above the disc's middle. */
+        var start = 0f
+        /** Where it ends, as shares of the view from its middle. */
+        var out = 0f
+        var up = 0f
         var size = 0f
         var life = 0f
     }
@@ -205,7 +227,11 @@ class RecordView(context: Context, appContext: AppContext) :
 
         val kick = maxOf(heard[0], heard[1])
         sinceBeat += seconds
-        if (kick > usual + 0.2f && sinceBeat > 0.2f) {
+        sinceNote += seconds
+        val beat = kick > usual + 0.2f && sinceBeat > 0.2f
+        // Quiet music gets notes too.
+        if (playing && (beat && sinceNote > 0.5f || sinceNote > 1.6f)) release()
+        if (beat) {
             sinceBeat = 0f
             repeat(6) {
                 sparks[nextSpark].apply {
@@ -225,6 +251,23 @@ class RecordView(context: Context, appContext: AppContext) :
             spark.away += spark.pace * spark.life.coerceAtLeast(0f) * seconds * 1.6f
             spark.direction += seconds * 0.5f
         }
+        for (note in notes) note.life -= seconds / NOTE_LIFE
+    }
+
+    private fun release() {
+        sinceNote = 0f
+        notes[nextNote].apply {
+            paired = Random.nextInt(3) == 0
+            side = if (nextNote % 2 == 0) -1f else 1f
+            // The tonearm has the corner on the right, so those stay below it.
+            val low = if (side > 0) 1f else 0f
+            start = Random.nextFloat() * 0.6f - 0.6f * low
+            out = 0.38f + Random.nextFloat() * 0.08f + 0.08f * low
+            up = 0.34f + Random.nextFloat() * 0.08f - 0.2f * low
+            size = (NOTE_SIZE - Random.nextFloat() * 12) * density
+            life = 1f
+        }
+        nextNote = (nextNote + 1) % NOTES
     }
 
     /** The room around the disc. */
@@ -301,6 +344,7 @@ class RecordView(context: Context, appContext: AppContext) :
             drawHalo(canvas, radius, room, 1f, 0.5f)
             drawHalo(canvas, radius, room, 0.55f, 0.8f)
             drawSparks(canvas, radius, room)
+            drawNotes(canvas, radius)
             val swell = 1 + 0.022f * bass
             canvas.scale(swell, swell)
         } else if (progress >= 0f) {
@@ -377,6 +421,41 @@ class RecordView(context: Context, appContext: AppContext) :
         }
     }
 
+    /** A picture of [shape], which takes the paint's color. Small paths that move come out jagged. */
+    private fun stamp(shape: Path): Bitmap {
+        val unit = NOTE_SIZE * density
+        val side = ceil(STAMP.width() * unit).toInt()
+        val picture = Bitmap.createBitmap(side, side, Bitmap.Config.ALPHA_8)
+        val canvas = Canvas(picture)
+        canvas.translate(side / 2f, side / 2f)
+        canvas.scale(unit, unit)
+        canvas.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG))
+        return picture
+    }
+
+    private fun drawNotes(canvas: Canvas, radius: Float) {
+        fill.color = ring
+        for (note in notes) {
+            // They fade with the record's speed, or a pause would leave them in the air.
+            val alpha = smooth((note.life / 0.4f).coerceIn(0f, 1f)) * speed
+            if (alpha <= 0f) continue
+            val gone = 1 - note.life
+            val way = gone * (2 - gone)
+            val (x, y) = radius * 0.88f * cos(note.start) to -radius * 0.88f * sin(note.start)
+            val sway = sin(gone * 7 + note.start * 9)
+            canvas.save()
+            canvas.translate(
+                note.side * (x + (width * note.out - x) * way) + sway * 4 * density,
+                y + (-height * note.up - y) * way,
+            )
+            canvas.rotate(14 * sway)
+            canvas.scale(note.size, note.size)
+            fill.alpha = (255 * alpha).toInt()
+            canvas.drawBitmap(if (note.paired) pair else single, null, STAMP, fill)
+            canvas.restore()
+        }
+    }
+
     /** The disc with a hole for the label. */
     private fun drawFace(canvas: Canvas, radius: Float) {
         if (dances()) {
@@ -429,6 +508,44 @@ class RecordView(context: Context, appContext: AppContext) :
         const val TAU = 2 * PI.toFloat()
         const val POINTS = 90
         const val SPARKS = 36
+        const val NOTES = 6
+
+        /** Seconds a note is in the air. */
+        const val NOTE_LIFE = 2.6f
+
+        /** The largest one's height in dp. */
+        const val NOTE_SIZE = 42f
+
+        /** A note and some room around it. */
+        val STAMP = RectF(-0.6f, -0.6f, 0.6f, 0.6f)
+
+        /** An eighth note, one unit high around its middle. */
+        val SINGLE = Path().apply {
+            head(-0.1f, 0.35f)
+            addRect(0.03f, -0.5f, 0.1f, 0.33f, Path.Direction.CW)
+            moveTo(0.06f, -0.5f)
+            cubicTo(0.12f, -0.24f, 0.44f, -0.2f, 0.3f, 0.1f)
+            cubicTo(0.32f, -0.1f, 0.18f, -0.14f, 0.06f, -0.2f)
+            close()
+        }
+
+        /** Two eighth notes under one beam. */
+        val PAIR = Path().apply {
+            head(-0.32f, 0.35f)
+            head(0.28f, 0.25f)
+            addRect(-0.19f, -0.36f, -0.12f, 0.33f, Path.Direction.CW)
+            addRect(0.41f, -0.46f, 0.48f, 0.23f, Path.Direction.CW)
+            moveTo(-0.19f, -0.4f)
+            lineTo(0.48f, -0.5f)
+            lineTo(0.48f, -0.3f)
+            lineTo(-0.19f, -0.2f)
+            close()
+        }
+
+        private fun Path.head(x: Float, y: Float) {
+            val oval = Path().apply { addOval(x - 0.2f, y - 0.14f, x + 0.2f, y + 0.14f, Path.Direction.CW) }
+            addPath(oval, Matrix().apply { setRotate(-22f, x, y) })
+        }
 
         /** Where the shadow's middle is below the disc's, and where it ends, in radii. */
         const val SHADOW_DROP = 0.05f
