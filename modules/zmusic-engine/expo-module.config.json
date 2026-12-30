@@ -1,0 +1,9 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": [
+      "com.zmusic.app.ZmusicEngineModule",
+      "com.zmusic.app.glass.GlassModule"
+    ]
+  }
+}

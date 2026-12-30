@@ -15,31 +15,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
+
+      - run: npm ci
+
+      - name: Check types and run the TypeScript tests
+        run: npm run typecheck && npm test
+
+      # The run number becomes the version code. The in-app updater needs it to keep going up.
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          ZMUSIC_VERSION_CODE: ${{ github.run_number }}
 
       - name: Restore signing key
         run: base64 -d ci/zmusic.keystore.b64 > ci/zmusic.jks
 
-      # Manrope and JetBrains Mono are SIL Open Font License. They are downloaded at build time
-      # so the repo stays free of binary files.
-      - name: Fetch fonts
-        run: bash scripts/fetch-fonts.sh
-
-      - name: Unit tests
-        run: gradle testDebugUnitTest --stacktrace
+      - name: Engine unit tests
+        working-directory: android
+        run: ./gradlew :zmusic-engine:testDebugUnitTest --stacktrace
+        env:
+          NODE_ENV: production
 
       - name: Build signed release APK
-        run: gradle assembleRelease -PverCode=${{ github.run_number }} --stacktrace
+        working-directory: android
+        run: >
+          ./gradlew :app:assembleRelease --stacktrace
+          -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/ci/zmusic.jks"
+          -Pandroid.injected.signing.store.password=zmusic123
+          -Pandroid.injected.signing.key.alias=zmusic
+          -Pandroid.injected.signing.key.password=zmusic123
+        env:
+          NODE_ENV: production
+          ZMUSIC_VERSION_CODE: ${{ github.run_number }}
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk Zmusic-v0.3.${{ github.run_number }}.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk Zmusic-v0.3.${{ github.run_number }}.apk
 
       # The APK is attached directly to the Release, so it downloads as a plain .apk, not a zip.
       - name: Publish GitHub Release
