@@ -20,11 +20,10 @@ import {
   signature,
   tileAt,
   wall,
-  isLaufey,
 } from './library.ts';
 
 function track(id: number, title: string, artist = 'Artist', album = 'Album'): Track {
-  return { id: String(id), title, artist, album, albumId: album, trackNumber: 0, durationMs: 1000, dateAdded: id, fileName: `${title}.mp3` };
+  return { id: String(id), title, artist, laufey: false, album, albumId: album, trackNumber: 0, durationMs: 1000, dateAdded: id, fileName: `${title}.mp3` };
 }
 
 test('the daily mix holds for a day, changes the next, and survives a deleted song', () => {
@@ -133,12 +132,4 @@ test('queue rows keep their key when the rows above them go, and repeats get the
 test('a song wears its artist, or itself when the artist is unknown', () => {
   assert.equal(signature(track(1, 'Amber', 'Tomás Rey')), 'Tomás Rey');
   assert.equal(signature(track(2, 'Recording 4', 'Unknown artist')), 'Recording 4');
-});
-
-test('Laufey is found in the artist and in the title of a download', () => {
-  const by = (artist: string, title: string) => isLaufey({ artist, title });
-  assert.ok(by('Laufey', 'Promise'));
-  assert.ok(by('Laufey, beabadoobee', 'A Night To Remember'));
-  assert.ok(by('Unknown artist', 'Laufey - Valentine (Official Audio)'));
-  assert.ok(!by('Ella Fitzgerald', 'Bewitched'));
 });

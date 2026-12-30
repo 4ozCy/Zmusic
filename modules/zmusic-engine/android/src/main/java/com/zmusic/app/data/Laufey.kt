@@ -27,6 +27,22 @@ object Laufey {
     /** Between an artist and a title. File names have "_" for "|". */
     private val separator = Regex("\\s+[-–—|_~•]+\\s+")
 
+    /** Whether a song wears her badge. */
+    fun badge(pick: Boolean?, title: String, artist: String): Boolean = pick ?: named(title, artist)
+
+    /**
+     * The artist to show for a file that says [tagged]. [loose] when that may be wrong, and then her songs
+     * are looked up. Your [pick] wins.
+     */
+    fun artist(pick: Boolean?, loose: Boolean, title: String, tagged: String, durationMs: Long): String = when {
+        // Keeps the others in "Laufey, beabadoobee".
+        pick == true -> if (named("", tagged)) tagged else NAME
+        pick == null && loose && sings(title, tagged, durationMs) -> NAME
+        else -> tagged
+    }
+
+    private fun named(title: String, artist: String) = name.containsMatchIn(plain("$artist $title"))
+
     fun sings(title: String, artist: String, durationMs: Long): Boolean {
         val all = plain(title)
         if (byOthers.containsMatchIn(all)) return false

@@ -23,7 +23,6 @@ import { useSleepLabel } from '@/hooks/use-sleep-label';
 import { useMotion } from '@/motion';
 import { overhang, space, touch, useTheme } from '@/theme';
 import { posterSize } from '@/utils/format';
-import { isLaufey } from '@/utils/library';
 
 const seek = (ms: number) => engine.seek(ms);
 
@@ -141,7 +140,7 @@ function Song({ player, landscape, width, room }: SongProps) {
               </Text>
               <Icon name="chevronRight" />
             </Press>
-            {isLaufey(player) && (
+            {player.laufey && (
               // Taller than the line, but it takes no room from the songs below.
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: -space.md }}>
                 <LaufeyBadge song={player} size={46} />

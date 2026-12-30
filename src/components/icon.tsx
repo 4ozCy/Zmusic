@@ -31,6 +31,7 @@ const glyphs = {
   share: '\ue80d',
   shuffle: '\ue043',
   sleep: '\uef44',
+  star: '\ue838',
 };
 
 export type IconName = keyof typeof glyphs;

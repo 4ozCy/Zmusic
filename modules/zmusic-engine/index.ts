@@ -6,6 +6,8 @@ export type Track = {
   id: string;
   title: string;
   artist: string;
+  /** Wears Laufey's badge. */
+  laufey: boolean;
   album: string;
   albumId: string;
   /** 1000 for each disc plus the number, or 0 when the file doesn't say. */
@@ -20,6 +22,8 @@ export type Player = {
   id: string | null;
   title: string;
   artist: string;
+  /** Wears Laufey's badge. */
+  laufey: boolean;
   album: string;
   isPlaying: boolean;
   shuffle: boolean;
@@ -130,6 +134,8 @@ declare class ZmusicEngine extends NativeModule<EngineEvents> {
   resetEq(): void;
 
   share(id: string): void;
+  /** Gives a song Laufey's badge and name, or takes them away, whatever the engine thinks. */
+  setLaufey(id: string, hers: boolean): void;
   /** Why this can't be the new file name, or null when it can. */
   nameProblem(input: string, fileName: string): string | null;
   rename(id: string, name: string): Promise<FileChange>;

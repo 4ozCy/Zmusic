@@ -1,7 +1,6 @@
 import { View, type ViewStyle } from 'react-native';
 import { SceneryView, type Track } from 'zmusic-engine';
 
-import { isLaufey } from '@/utils/library';
 import { shapes } from '@/utils/shapes';
 
 // Its own colors in each look, so you know it anywhere.
@@ -10,8 +9,8 @@ const CREAM = '#FFF3E4';
 const PINK = '#FF9DB8';
 
 /** A bunny with a bow on a wine red seal, for songs by Laufey. Nothing for the rest. */
-export function LaufeyBadge({ song, size, style }: { song: Pick<Track, 'title' | 'artist'>; size: number; style?: ViewStyle }) {
-  if (!isLaufey(song)) return null;
+export function LaufeyBadge({ song, size, style }: { song: Pick<Track, 'laufey'>; size: number; style?: ViewStyle }) {
+  if (!song.laufey) return null;
   const layer = (shape: string, fill: string, share: number, x = 0.5, y = 0.5) => (
     <SceneryView
       shape={shape}

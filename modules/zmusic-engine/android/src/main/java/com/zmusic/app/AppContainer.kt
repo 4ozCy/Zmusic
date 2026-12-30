@@ -2,6 +2,7 @@ package com.zmusic.app
 
 import android.content.Context
 import androidx.room.Room
+import com.zmusic.app.data.LaufeyPicks
 import com.zmusic.app.data.LibraryRepository
 import com.zmusic.app.data.MediaStoreScanner
 import com.zmusic.app.data.TrackFiles
@@ -22,8 +23,11 @@ class AppContainer(context: Context) {
             .build()
     }
 
+    /** Written by a song's options, read by the library scan. */
+    val laufey: LaufeyPicks by lazy { LaufeyPicks(appContext) }
+
     val repository: LibraryRepository by lazy {
-        LibraryRepository(database.trackDao(), MediaStoreScanner(appContext), TrackFiles(appContext))
+        LibraryRepository(database.trackDao(), MediaStoreScanner(appContext, laufey), TrackFiles(appContext), laufey)
     }
 
     val player: PlayerController by lazy { PlayerController(appContext) }

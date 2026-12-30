@@ -9,7 +9,7 @@ import { Record } from '@/components/record';
 import { Text } from '@/components/text';
 import { overhang, Paint, space, type, useTheme } from '@/theme';
 import { posterSize, posterWidth } from '@/utils/format';
-import { hash, isLaufey, signature } from '@/utils/library';
+import { hash, signature } from '@/utils/library';
 
 /** The smallest title. The smallest tile has room for two lines of it. */
 const TITLE = 28;
@@ -112,7 +112,7 @@ export function SongTile({ track, width, height, tall, onPress, onAction }: Prop
             <Text variant="title" numberOfLines={tall ? 3 : 2} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
               {track.title}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: !hasRecord && isLaufey(track) ? BADGE : 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: !hasRecord && track.laufey ? BADGE : 0 }}>
               {isCurrent && <PlayingBars />}
               <Text variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {track.artist}

@@ -4,6 +4,7 @@ import { engine, useEngine } from 'zmusic-engine';
 
 import { ListRow } from '@/components/list-row';
 import { Sheet } from '@/components/sheet';
+import { SwitchRow } from '@/components/switch-row';
 import { Text } from '@/components/text';
 import { useTracksById } from '@/hooks/use-tracks-by-id';
 import { space } from '@/theme';
@@ -82,6 +83,13 @@ export function SongOptions({ id }: { id: string }) {
           onPress={() => router.dismissTo({ pathname: '/album/[id]', params: { id: track.albumId } })}
         />
       )}
+      <SwitchRow
+        icon="star"
+        title="Laufey song"
+        detail="Shows the badge and her name"
+        value={track.laufey}
+        onChange={(on) => engine.setLaufey(id, on)}
+      />
       <ListRow icon="share" title="Share" onPress={run(() => engine.share(id))} />
       <ListRow
         icon="edit"

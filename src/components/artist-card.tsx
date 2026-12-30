@@ -61,7 +61,7 @@ export function ArtistCard({ artist, width, height, scroll }: Props) {
           <Text variant="small">{songs(tracks.length)}</Text>
         </View>
         <Edge cornerRadius={radius.key} />
-        <LaufeyBadge song={{ title: '', artist: name }} size={48} style={{ position: 'absolute', right: space.sm, top: space.sm }} />
+        <LaufeyBadge song={{ laufey: /\blaufey\b/i.test(name) }} size={48} style={{ position: 'absolute', right: space.sm, top: space.sm }} />
       </Painted>
     </Press>
   );

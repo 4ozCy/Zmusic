@@ -54,7 +54,7 @@ export function Queue() {
           const title = track?.title ?? 'Missing song';
           return (
             <SongLine
-              song={{ id, title, artist: track?.artist ?? '' }}
+              song={{ id, title, artist: track?.artist ?? '', laufey: track?.laufey ?? false }}
               isCurrent={index === player.index}
               onPress={() => engine.skipTo(index)}
             >

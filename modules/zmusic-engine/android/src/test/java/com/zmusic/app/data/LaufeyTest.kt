@@ -27,6 +27,17 @@ class LaufeyTest {
     }
 
     @Test
+    fun yourChoiceWins() {
+        fun artist(pick: Boolean?, title: String, tagged: String) = Laufey.artist(pick, true, title, tagged, 100_000)
+        assertEquals("Laufey", artist(true, "Promise (sped up)", "Vibes"))
+        assertEquals("Laufey, beabadoobee", artist(true, "A Night To Remember", "Laufey, beabadoobee"))
+        assertEquals("Laufey", artist(null, "From The Start", "Vibes"))
+        assertEquals("Vibes", artist(false, "From The Start", "Vibes"))
+        assertEquals(false, Laufey.badge(false, "Laufey - From The Start", "Laufey"))
+        assertEquals(true, Laufey.badge(null, "Laufey - From The Start", "Vibes"))
+    }
+
+    @Test
     fun leavesOtherSingersAlone() {
         check(false, "Valentine", 210)
         check(false, "Bewitched", 180)

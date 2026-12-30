@@ -33,11 +33,6 @@ export function signature({ title, artist }: { title: string; artist: string }):
   return artist === UNKNOWN_ARTIST ? title : artist;
 }
 
-/** Whether Laufey sings it, alone or with others. The scan in Laufey.kt names her in files that don't. */
-export function isLaufey({ title, artist }: { title: string; artist: string }): boolean {
-  return /\blaufey\b/.test(fold(`${artist} ${title}`));
-}
-
 /** The heading a title sits under: its first letter without accents, or # for the rest. */
 export function letterOf(title: string): string {
   const first = fold(title.trim()).charAt(0).toUpperCase();

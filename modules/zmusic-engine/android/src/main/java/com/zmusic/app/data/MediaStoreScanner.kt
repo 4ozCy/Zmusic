@@ -7,7 +7,7 @@ import android.os.Environment
 import android.provider.MediaStore
 
 /** Reads audio from MediaStore. Only reads: adding, renaming and deleting live in [TrackFiles]. */
-class MediaStoreScanner(private val context: Context) {
+class MediaStoreScanner(private val context: Context, private val laufey: LaufeyPicks) {
 
     private val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -75,7 +75,7 @@ class MediaStoreScanner(private val context: Context) {
                     mediaStoreId = id,
                     uri = ContentUris.withAppendedId(collection, id).toString(),
                     title = title,
-                    artist = if (loose && Laufey.sings(title, artist, durationMs)) Laufey.NAME else artist,
+                    artist = Laufey.artist(laufey.picks.value[id], loose, title, artist, durationMs),
                     album = cleanOr(c.getString(albumCol), "Unknown album"),
                     albumId = c.getLong(albumIdCol),
                     durationMs = durationMs,

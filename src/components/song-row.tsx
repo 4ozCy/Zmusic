@@ -16,7 +16,7 @@ export function useSongRowHeight(): number {
 }
 
 type SongLineProps = {
-  song: Pick<Track, 'id' | 'title' | 'artist'>;
+  song: Pick<Track, 'id' | 'title' | 'artist' | 'laufey'>;
   isCurrent: boolean;
   onPress: () => void;
   onLongPress?: () => void;

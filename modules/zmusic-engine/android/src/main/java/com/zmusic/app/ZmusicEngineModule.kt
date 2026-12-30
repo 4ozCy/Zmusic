@@ -16,6 +16,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.zmusic.app.data.FileChange
 import com.zmusic.app.data.FileNames
+import com.zmusic.app.data.Laufey
 import com.zmusic.app.data.TrackEntity
 import com.zmusic.app.debug.BugLog
 import com.zmusic.app.extract.ExtractState
@@ -81,11 +82,10 @@ class ZmusicEngineModule : Module() {
         Events("tracks", "scan", "player", "sleepTimer", "volumeShortcuts", "equalizer", "update", "extraction", "bugLog")
 
         state("tracks") {
-            container.repository.observeAll()
-                .map { list ->
-                    tracks = list.associateBy { it.mediaStoreId.toString() }
-                    list.map(::trackMap)
-                }
+            combine(container.repository.observeAll(), container.laufey.picks) { list, picks ->
+                tracks = list.associateBy { it.mediaStoreId.toString() }
+                list.map { trackMap(it, picks[it.mediaStoreId]) }
+            }
                 .flowOn(Dispatchers.Default)
         }
         state("scan") {
@@ -169,6 +169,9 @@ class ZmusicEngineModule : Module() {
         command("resetEq") { container.equalizer.update { EqSettings(enabled = it.enabled) } }
 
         Function("share") { id: String -> main { tracks[id]?.let(::share) } }
+        Function("setLaufey") { id: String, hers: Boolean ->
+            main { tracks[id]?.let { container.repository.setLaufey(it, hers) }?.let(container.player::updateTrack) }
+        }
         Function("nameProblem") { input: String, fileName: String -> FileNames.problem(input, fileName) }
         AsyncFunction("rename") Coroutine { id: String, name: String ->
             changeFile(id) { track, approved ->
@@ -238,7 +241,7 @@ class ZmusicEngineModule : Module() {
     private fun playerFlow(): Flow<Map<String, Any?>> = flow {
         var queue: List<String>? = null
         var version = 0
-        container.player.state.collect { s ->
+        combine(container.player.state, container.laufey.picks, ::Pair).collect { (s, picks) ->
             if (s.queue !== queue) {
                 queue = s.queue
                 version++
@@ -248,6 +251,7 @@ class ZmusicEngineModule : Module() {
                     "id" to s.mediaId,
                     "title" to s.title,
                     "artist" to s.artist,
+                    "laufey" to Laufey.badge(picks[s.mediaId?.toLongOrNull()], s.title, s.artist),
                     "album" to s.album,
                     "isPlaying" to s.isPlaying,
                     "shuffle" to s.shuffle,
@@ -262,10 +266,11 @@ class ZmusicEngineModule : Module() {
         }
     }.distinctUntilChanged()
 
-    private fun trackMap(t: TrackEntity) = mapOf(
+    private fun trackMap(t: TrackEntity, pick: Boolean?) = mapOf(
         "id" to t.mediaStoreId.toString(),
         "title" to t.title,
         "artist" to t.artist,
+        "laufey" to Laufey.badge(pick, t.title, t.artist),
         "album" to t.album,
         "albumId" to t.albumId.toString(),
         "trackNumber" to t.trackNumber,

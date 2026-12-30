@@ -2,15 +2,17 @@ import { Host } from '@expo/ui';
 import { Switch } from '@expo/ui/jetpack-compose';
 import { View } from 'react-native';
 
+import type { IconName } from '@/components/icon';
 import { ListRow } from '@/components/list-row';
 import { useTheme } from '@/theme';
 
-type Props = { title: string; detail?: string; value: boolean; onChange: (on: boolean) => void };
+type Props = { icon?: IconName; title: string; detail?: string; value: boolean; onChange: (on: boolean) => void };
 
 /** The whole row toggles, and TalkBack reads it as one switch. */
-export function SwitchRow({ title, detail, value, onChange }: Props) {
+export function SwitchRow({ icon, title, detail, value, onChange }: Props) {
   return (
     <ListRow
+      icon={icon}
       title={title}
       detail={detail}
       accessibilityRole="switch"

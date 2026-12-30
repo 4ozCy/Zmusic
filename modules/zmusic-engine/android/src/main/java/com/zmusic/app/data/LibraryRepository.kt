@@ -16,6 +16,7 @@ class LibraryRepository(
     private val dao: TrackDao,
     private val scanner: MediaStoreScanner,
     private val files: TrackFiles,
+    private val laufey: LaufeyPicks,
 ) {
     private val mutex = Mutex()
     private var lastScanAt = 0L
@@ -77,6 +78,15 @@ class LibraryRepository(
         if (fresh != null && fresh != track) dao.upsertAll(listOf(fresh))
         BugLog.i("Library", "Renamed \"${track.fileName}\" to \"${fresh?.fileName ?: named}\"")
         return result to fresh
+    }
+
+    /** Gives a song Laufey's badge and name, or takes them away. Returns the fresh row, or null if the song is gone. */
+    suspend fun setLaufey(track: TrackEntity, hers: Boolean): TrackEntity? {
+        laufey.set(track.mediaStoreId, hers)
+        // After a scan that is running, which may have read the old choice.
+        return mutex.withLock {
+            withContext(Dispatchers.IO) { scanner.scanOne(track.mediaStoreId) }?.also { dao.upsertAll(listOf(it)) }
+        }
     }
 
     /** Throttled unless [force]. Serialized so overlapping calls can't run two scans. */
