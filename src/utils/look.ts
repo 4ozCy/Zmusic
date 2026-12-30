@@ -1,3 +1,4 @@
+import { grids, type GridName } from './grids.ts';
 import { themes, type ThemeName } from './palette.ts';
 
 const round = { sm: 14, md: 20, key: 28, deck: 34, full: 999 };
@@ -109,7 +110,7 @@ export const modes = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 
 export type StyleName = keyof typeof styles;
 export type Mode = keyof typeof modes;
-export type Look = { style: StyleName; theme: ThemeName; mode: Mode };
+export type Look = { style: StyleName; theme: ThemeName; mode: Mode; grid: GridName };
 
 /** Some styles have a theme of the same name. They bring it, and take it along when you pick the next style. */
 export function changeStyle(look: Look, style: StyleName): Pick<Look, 'style' | 'theme'> {
@@ -121,5 +122,5 @@ export function changeStyle(look: Look, style: StyleName): Pick<Look, 'style' | 
 export function lookFrom(saved: Record<string, unknown>): Look {
   const pick = <T extends object>(from: T, name: unknown) =>
     (typeof name === 'string' && Object.hasOwn(from, name) ? name : Object.keys(from)[0]) as keyof T;
-  return { style: pick(styles, saved.style), theme: pick(themes, saved.theme), mode: pick(modes, saved.mode) };
+  return { style: pick(styles, saved.style), theme: pick(themes, saved.theme), mode: pick(modes, saved.mode), grid: pick(grids, saved.grid) };
 }

@@ -58,10 +58,12 @@ export function ArtistCard({ artist, width, height, scroll }: Props) {
           <Text variant="title" numberOfLines={wide ? 2 : 3} style={{ fontSize: size, lineHeight: size * 1.05 }}>
             {name}
           </Text>
-          <Text variant="small">{songs(tracks.length)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Text variant="small">{songs(tracks.length)}</Text>
+            <LaufeyBadge song={{ laufey: /\blaufey\b/i.test(name) }} size={36} />
+          </View>
         </View>
         <Edge cornerRadius={radius.key} />
-        <LaufeyBadge song={{ laufey: /\blaufey\b/i.test(name) }} size={48} style={{ position: 'absolute', right: space.sm, top: space.sm }} />
       </Painted>
     </Press>
   );

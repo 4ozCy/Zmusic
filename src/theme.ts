@@ -19,13 +19,13 @@ export const Paint = createContext<Palette | null>(null);
 const HOUSE = 'Zmusic';
 
 export function useTheme() {
-  const { style: look, theme } = use(LookContext);
+  const { style: look, theme, grid } = use(LookContext);
   const style = styles[look];
   const isDark = useColorScheme() !== 'light' || style.alwaysDark;
   const { palettes } = themes[theme];
   /** The colors that belong to a name: an artist keeps the same ones on each screen. */
   const poster = (name: string, dark: boolean): Palette => palettes[hash(name) % palettes.length][dark ? 'dark' : 'light'];
-  return { ...style, look, isDark, poster, colors: use(Paint) ?? poster(HOUSE, isDark) };
+  return { ...style, look, grid, isDark, poster, colors: use(Paint) ?? poster(HOUSE, isDark) };
 }
 
 /** The dark version of the colors here, for what sits on a block of `onAccent` in both themes. */

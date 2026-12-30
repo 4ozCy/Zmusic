@@ -36,7 +36,8 @@ export default function RootLayout() {
   const wear = (change: Partial<Look>, x: number, y: number) => {
     const picked = { ...look, ...change };
     engine.setLook(picked);
-    if (reducedMotion) put(picked);
+    // A new grid changes nothing on the page you pick it from.
+    if (reducedMotion || change.grid) put(picked);
     else setNext({ look: picked, x, y });
   };
   return (

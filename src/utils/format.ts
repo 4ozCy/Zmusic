@@ -40,10 +40,10 @@ function wordWidth(word: string): number {
   return width;
 }
 
-/** The largest font size at which a title fits a box without breaking a word. Short titles may grow larger. */
-export function posterSize(title: string, width: number, height: number): number {
+/** The largest font size, from `least` up, at which a title fits a box without breaking a word. Short titles may grow larger. */
+export function posterSize(title: string, width: number, height: number, least = 28): number {
   const words = title.split(/\s+/).map(wordWidth);
-  for (let size = title.length <= 12 ? 168 : 112; size > 28; size -= 2) {
+  for (let size = title.length <= 12 ? 168 : 112; size > least; size -= 2) {
     // 1.06: the widths are estimates, and a word that runs over would break in two.
     const line = width / (size * 1.06);
     let lines = 1;
@@ -58,7 +58,7 @@ export function posterSize(title: string, width: number, height: number): number
     }
     if (Math.max(...words) <= line && lines * size <= height) return size;
   }
-  return 28;
+  return least;
 }
 
 /** The width a title needs for two lines at this font size. */

@@ -20,10 +20,11 @@ import { engine, type Track } from 'zmusic-engine';
 
 import { useBottomSpace } from '@/components/docked';
 import { LetterRail, RAIL } from '@/components/letter-rail';
-import { SongTile, tileWidth, useTileHeight } from '@/components/song-tile';
+import { SongTile, tileWidth, useTileHeights } from '@/components/song-tile';
 import { useMotion } from '@/motion';
 import { space, useTheme } from '@/theme';
-import { letterStarts, move, tileAt, wall, type Tile } from '@/utils/library';
+import { grids } from '@/utils/grids';
+import { letterStarts, move, tileAt, type Tile } from '@/utils/library';
 
 /** How long a finger rests on a tile before it lifts. */
 const HOLD = 320;
@@ -40,13 +41,13 @@ type Props = {
   onOrder: (ids: string[]) => void;
 };
 
-/** The library as a mosaic. Hold a tile and drag it: the others make room. Hold it and let go for its options. */
+/** The library in the grid you picked. Hold a tile and drag it: the others make room. Hold it and let go for its options. */
 export function SongWall({ songs, lettered, onOrder }: Props) {
   const { width, height: screen, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { radius } = useTheme();
+  const { grid, radius } = useTheme();
   const bottom = useBottomSpace();
-  const unit = useTileHeight();
+  const heights = useTileHeights();
   const reducedMotion = useReducedMotion();
 
   const needs = new Map(songs.map((track) => [track.id, tileWidth(track.title, fontScale)]));
@@ -58,7 +59,7 @@ export function SongWall({ songs, lettered, onOrder }: Props) {
   const hand = useRef<{ id: string; list: Track[] } | null>(null);
   const list = draft ?? songs;
   const room = width - insets.left - insets.right - space.md - (lettered ? RAIL : space.md);
-  const { tiles, height } = wall(list, room, space.sm, unit, ({ id }) => needs.get(id) ?? 0);
+  const { tiles, height } = grids[grid].lay(list, { room, gap: space.sm, ...heights, need: ({ id }) => needs.get(id) ?? 0 });
   const starts = lettered ? letterStarts(tiles) : [];
   const slot = held && tiles.find((tile) => tile.track.id === held.tile.track.id);
 
@@ -214,7 +215,8 @@ export function SongWall({ songs, lettered, onOrder }: Props) {
             <Animated.View
               aria-hidden
               pointerEvents="none"
-              style={[{ position: 'absolute', borderRadius: radius.md, boxShadow: '0 14px 30px #00000066' }, float]}
+              // Only a tile that fills its box can have the box's shadow.
+              style={[{ position: 'absolute', borderRadius: radius.md, boxShadow: grids[grid].tile === 'poster' ? '0 14px 30px #00000066' : undefined }, float]}
             >
               <SongTile track={held.tile.track} width={size.width} height={size.height} tall={size.tall} />
             </Animated.View>

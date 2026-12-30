@@ -1,6 +1,6 @@
-import { use, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { GlassSource, useEngine } from 'zmusic-engine';
+import { startTransition, use, useEffect, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GlassSource, useEngine, type Track } from 'zmusic-engine';
 
 import { Backdrop } from '@/components/backdrop';
 import { useBottomSpace } from '@/components/docked';
@@ -9,9 +9,11 @@ import { Deck, Key, KeyRow } from '@/components/key';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Rise } from '@/components/rise';
+import { SongTile, tileWidth, useTileHeights } from '@/components/song-tile';
 import { Text } from '@/components/text';
 import { LookContext, Paint, space, type, useTheme, WearContext } from '@/theme';
 import { posterSize } from '@/utils/format';
+import { grids, type GridName } from '@/utils/grids';
 import { signature } from '@/utils/library';
 import { changeStyle, modes, styles, type Look, type Mode, type StyleName } from '@/utils/look';
 import { themes, type ThemeName } from '@/utils/palette';
@@ -22,39 +24,59 @@ export function LookPicker() {
   const { alwaysDark, detail, title } = useTheme();
   const look = use(LookContext);
   const wear = use(WearContext);
-  /** Starts at the style you wear. A tap on another one leaves the row where it is. */
-  const [start] = useState(() => keys(styles).indexOf(look.style) * (WIDTH + 2 * (GAP + LINE) + space.md));
+  /** Each row starts at what you wear. A tap on another one leaves the row where it is. */
+  const [start] = useState(() => ({ style: keys(styles).indexOf(look.style), grid: keys(grids).indexOf(look.grid) }));
   const pick = (change: Partial<Look>) => (event: { nativeEvent: { pageX: number; pageY: number } }) =>
     wear(change, event.nativeEvent.pageX, event.nativeEvent.pageY);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: useBottomSpace(), gap: space.xl }}>
       <Section order={0} title="Style" detail={detail}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentOffset={{ x: start, y: 0 }}
-          contentContainerStyle={{ paddingHorizontal: space.edge, gap: space.md }}
-        >
-          {keys(styles).map((name) => (
+        <FlatList
+          {...row}
+          data={keys(styles)}
+          extraData={look}
+          initialScrollIndex={start.style}
+          renderItem={({ item: name }) => (
             <Press
-              key={name}
               label={`${styles[name].title}. ${styles[name].detail}`}
               state={{ selected: name === look.style }}
               onPress={pick(changeStyle(look, name))}
+              style={{ width: SAMPLE, marginRight: space.md }}
             >
               <Sample style={name} selected={name === look.style} />
             </Press>
-          ))}
-        </ScrollView>
+          )}
+        />
       </Section>
-      <Section order={1} title="Colors">
+      <Section order={1} title="Library grid" detail={grids[look.grid].detail}>
+        <FlatList
+          {...row}
+          data={keys(grids)}
+          extraData={look}
+          initialScrollIndex={start.grid}
+          renderItem={({ item: name }) => (
+            <Press
+              label={`${grids[name].title}. ${grids[name].detail}`}
+              state={{ selected: name === look.grid }}
+              onPress={pick({ grid: name })}
+              style={{ width: SAMPLE, marginRight: space.md, gap: space.sm }}
+            >
+              <GridSample grid={name} selected={name === look.grid} />
+              <Text variant="label" color={name === look.grid ? 'accent' : 'text'} style={{ textAlign: 'center' }}>
+                {grids[name].title}
+              </Text>
+            </Press>
+          )}
+        />
+      </Section>
+      <Section order={2} title="Colors">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: space.edge, gap: space.sm }}>
           {keys(themes).map((name) => (
             <Swatch key={name} theme={name} selected={name === look.theme} onPress={pick({ theme: name })} />
           ))}
         </View>
       </Section>
-      <Section order={2} title="Light or dark" detail={alwaysDark ? `${title} is always dark` : undefined}>
+      <Section order={3} title="Light or dark" detail={alwaysDark ? `${title} is always dark` : undefined}>
         <View style={{ paddingHorizontal: space.md }}>
           <Deck>
             <KeyRow>
@@ -99,6 +121,20 @@ const HEIGHT = 256;
 /** Between a sample and the line that marks the one you wear. */
 const GAP = 4;
 const LINE = 3;
+const SAMPLE = WIDTH + 2 * (GAP + LINE);
+const STEP = SAMPLE + space.md;
+
+/** A row of samples. Each holds a screen of parts, so only those in view and the next ones exist. */
+const row = {
+  horizontal: true,
+  keyExtractor: (name: string) => name,
+  getItemLayout: (_: unknown, index: number) => ({ index, length: STEP, offset: STEP * index }),
+  initialNumToRender: 3,
+  maxToRenderPerBatch: 1,
+  windowSize: 3,
+  showsHorizontalScrollIndicator: false,
+  contentContainerStyle: { paddingHorizontal: space.edge },
+} as const;
 
 /** A small screen in a style, with its real parts. */
 function Sample({ style, selected }: { style: StyleName; selected: boolean }) {
@@ -145,6 +181,52 @@ function Screen() {
         </View>
       </View>
     </Paint>
+  );
+}
+
+const GRID_HEIGHT = 224;
+/** The width of the wall a sample shows, and how much smaller it draws it. */
+const WALL = 360;
+const SHRINK = (WIDTH - 2 * space.sm) / WALL;
+const STAND_IN: Track = { id: '0', title: 'Zmusic', artist: 'Zmusic', laufey: false, album: '', albumId: '', trackNumber: 0, durationMs: 180_000, dateAdded: 0, fileName: null };
+
+/** The top of your library in a grid, small. */
+function GridSample({ grid, selected }: { grid: GridName; selected: boolean }) {
+  const look = use(LookContext);
+  const { colors, radius } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const heights = useTileHeights();
+  const all = useEngine('tracks');
+  const songs = all?.length ? all : [STAND_IN];
+  // A small library goes round again, so each sample is full.
+  const tracks = Array.from({ length: 18 }, (_, i) => songs[i % songs.length]);
+  // After the page has opened. All these tiles would hold it up.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => setOpen(true)), 300);
+    return () => clearTimeout(timer);
+  }, []);
+  const { tiles } = grids[grid].lay(open ? tracks : [], { room: WALL, gap: space.sm, ...heights, need: ({ title }) => tileWidth(title, fontScale) });
+  return (
+    <View style={{ padding: GAP, borderWidth: LINE, borderColor: selected ? colors.accent : 'transparent', borderRadius: radius.md + GAP }}>
+      <LookContext value={{ ...look, grid }}>
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          style={{ height: GRID_HEIGHT, padding: space.sm, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.pressed }}
+        >
+          <View style={{ width: WALL, transformOrigin: 'top left', transform: [{ scale: SHRINK }] }}>
+            {tiles
+              .filter((tile) => tile.y * SHRINK < GRID_HEIGHT)
+              .map(({ index, x, y, ...tile }) => (
+                <View key={index} style={{ position: 'absolute', left: x, top: y }}>
+                  <SongTile track={tile.track} width={tile.width} height={tile.height} tall={tile.tall} still />
+                </View>
+              ))}
+          </View>
+        </View>
+      </LookContext>
+    </View>
   );
 }
 
