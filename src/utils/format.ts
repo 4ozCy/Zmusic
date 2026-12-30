@@ -35,7 +35,7 @@ export function decibels(db: number): string {
 function wordWidth(word: string): number {
   let width = 0;
   for (const char of word) {
-    width += /[mw]/i.test(char) ? 0.7 : /[iljtfrI1.,:'’!()-]/.test(char) ? 0.28 : char > '\u052f' ? 1 : 0.48;
+    width += /[mwжмфшщыю]/i.test(char) ? 0.7 : /[iljtfrI1.,:'’!()-]/.test(char) ? 0.28 : char > '\u052f' ? 1 : 0.48;
   }
   return width;
 }

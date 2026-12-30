@@ -130,7 +130,8 @@ function Arm({ size, room, at }: { size: number; room: number; at: number | null
   const y = room / 2 - size * 0.44;
   return (
     // One picture on the GPU, or the shadows are blurred again each time the record behind it moves.
-    <View renderToHardwareTextureAndroid pointerEvents="none" style={StyleSheet.absoluteFill}>
+    // The picture ends where this view does, and a lifted arm reaches past the room.
+    <View renderToHardwareTextureAndroid pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -space.xl }]}>
       <Animated.View
         style={{
           position: 'absolute',
