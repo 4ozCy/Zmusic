@@ -146,7 +146,8 @@ class ZmusicEngineModule : Module() {
         Function("sleepIn") { minutes: Int -> main { container.player.sleepIn(minutes) } }
         command("sleepAtEndOfSong") { container.player.sleepAtEndOfSong() }
         command("cancelSleepTimer") { container.player.cancelSleepTimer() }
-        // How the app looks. Only JS knows what the names mean, and it needs them for its first frame.
+        // How the app looks and how the library is sorted. Only JS knows what the names mean, and it
+        // needs them for its first frame.
         Function("getLook") { -> looks.all }
         Function("setLook") { look: Map<String, String> ->
             looks.edit().apply { look.forEach(::putString) }.apply()

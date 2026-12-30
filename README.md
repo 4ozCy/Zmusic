@@ -10,7 +10,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 
 - **Loading screen:** the logo's bars dance to a steady beat and wavy rings pour out from behind it. Drag to bend the tunnel, tap to speed it up. Once your songs are ready, you fly through it into the app. On the first launch, Android asks for your music here.
 - **Home:** a 25-song mix that changes each day, in a crate of sleeves you flip through. Below it, shuffle for the whole library, your artists and the 15 newest songs.
-- **Library:** songs, albums and artists, from A to Z. The songs are a mosaic of posters in the colors of their artists, with a letter rail on the right edge. Hold a poster for its options.
+- **Library:** songs, albums and artists, from A to Z. The songs are a mosaic of posters in the colors of their artists, with a letter rail on the right edge. Hold a poster and drag it to put it where you want. The others make room, and the library plays in your order. Hold it and let go for its options.
 - **Artist and album pages:** each wears the colors of its artist. Open one from Home, Library, Search, the player or a song's options. Albums play in the order of the track numbers in your files.
 - **Search:** titles, artists and albums. "beyonce" finds "Beyoncé".
 - **Player:** a record that turns while the music plays, with the song's cover as its label, the songs that play next, seek, shuffle, repeat, sleep timer and equalizer. It also runs from the notification, the lock screen and your headset.
@@ -34,7 +34,7 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - The halo, sparks and music notes around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
 - Turn the record with a finger to move through the song, 15 seconds per turn.
 - Tap the now playing bar and its small record grows into the player's. An artist's record and an album's sleeve fly to their pages the same way.
-- Records in lists and on pages stand still. A turning one would make each pane of glass over it blur again in each frame.
+- The song that plays has a turning record on its tile in the library, and bars that move to the music in each list. The other records stand still. A turning one makes each pane of glass over it blur again in each frame.
 - Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song, and a wave of color runs over them. If your phone asks for less motion, songs change in place and the record stands still.
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.
 - The equalizer's board is a native view too. The music moves inside each fader, up to the knob you set.

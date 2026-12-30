@@ -117,8 +117,9 @@ declare class ZmusicEngine extends NativeModule<EngineEvents> {
   cancelSleepTimer(): void;
   setVolumeShortcuts(on: boolean): void;
 
-  /** What the last `setLook` saved. Empty on a new phone. */
+  /** All that `setLook` ever saved. Empty on a new phone. */
   getLook(): Record<string, unknown>;
+  /** Adds to what's there. Used for the style, and for the order of the library. */
   setLook(look: Record<string, string>): void;
 
   setEqEnabled(on: boolean): void;
@@ -184,6 +185,11 @@ export function useCurrentId(): string | null | undefined {
   return useSyncExternalStore(subscribers.player, () => values.player?.id);
 }
 
+/** Whether this song is on. A tile using this re-renders when its own song starts or stops. */
+export function useIsPlaying(id: string): boolean {
+  return useSyncExternalStore(subscribers.player, () => values.player?.id === id && values.player.isPlaying);
+}
+
 /** What `GlassView` shows: everything inside it. */
 export const GlassSource = requireNativeView<ViewProps>('ZmusicGlass', 'GlassSource');
 
@@ -209,6 +215,9 @@ type RecordViewProps = ViewProps & {
 
 /** A record that turns while `playing`, with its child as the label. With room around it, it moves to the music. */
 export const RecordView = requireNativeView<RecordViewProps>('ZmusicGlass', 'RecordView');
+
+/** Four bars that move to the music while `playing`. */
+export const BarsView = requireNativeView<ViewProps & { fill: string; playing: boolean }>('ZmusicGlass', 'BarsView');
 
 type ShoreViewProps = ViewProps & {
   fill: string;

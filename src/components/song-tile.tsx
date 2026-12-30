@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
 import { useWindowDimensions, View, type ViewStyle } from 'react-native';
-import { useCurrentId, type Track } from 'zmusic-engine';
+import { useCurrentId, useIsPlaying, type Track } from 'zmusic-engine';
 
 import { Edge } from '@/components/edge';
 import { PlayingBars } from '@/components/playing-bars';
@@ -32,14 +31,23 @@ type Props = {
   height: number;
   /** Its record goes below the title. On the others it goes to the right, if there's room. */
   tall: boolean;
-  onPress: () => void;
+  /** Left out for the one that follows your finger. */
+  onPress?: () => void;
+  onAction?: (name: string) => void;
 };
 
-/** A song as a poster in its artist's colors. The colors swap while it's the current song. */
-export function SongTile({ track, width, height, tall, onPress }: Props) {
+const ACTIONS = [
+  { name: 'longpress', label: 'Song options' },
+  { name: 'earlier', label: 'Move up' },
+  { name: 'later', label: 'Move down' },
+];
+
+/** A song as a poster in its artist's colors. The current song's colors swap, and its record turns while it plays. */
+export function SongTile({ track, width, height, tall, onPress, onAction }: Props) {
   const { alwaysDark, poster, radius } = useTheme();
   const { fontScale } = useWindowDimensions();
   const isCurrent = useCurrentId() === track.id;
+  const isPlaying = useIsPlaying(track.id);
   // Bright in dark mode too, as the covers are.
   const own = poster(signature(track), alwaysDark);
   const colors = isCurrent ? { ...own, near: own.accent, text: own.onAccent, accent: own.onAccent } : own;
@@ -63,18 +71,22 @@ export function SongTile({ track, width, height, tall, onPress }: Props) {
       <Press
         label={`${track.title}, ${track.artist}`}
         state={{ selected: isCurrent }}
-        onPress={onPress}
-        onLongPress={() => router.push({ pathname: '/song/[id]', params: { id: track.id } })}
+        onPress={() => onPress?.()}
+        actions={ACTIONS}
+        onAction={onAction}
       >
-        {/* One picture on the GPU, or each frame of a scroll draws the text, the record and the round corners again. */}
+        {/*
+         * One picture on the GPU, or each frame of a scroll draws the text, the record and the round corners
+         * again. While the record turns, the picture would change in each frame.
+         */}
         <View
-          renderToHardwareTextureAndroid
+          renderToHardwareTextureAndroid={!isPlaying}
           collapsable={false}
           style={{ width, height, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.near }}
         >
           {hasRecord && (
             <View style={[{ position: 'absolute' }, place]}>
-              <Record song={track} size={disc} spinning={false} />
+              <Record song={track} size={disc} spinning={isPlaying} />
             </View>
           )}
           <View

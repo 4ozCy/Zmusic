@@ -8,12 +8,17 @@ import {
   artistsOf,
   byName,
   dailyMix,
+  fromAToZ,
   indexTracks,
+  inOrder,
   letterOf,
+  letterStarts,
+  move,
   recentlyAdded,
   rowKeys,
   searchTracks,
   signature,
+  tileAt,
   wall,
 } from './library.ts';
 
@@ -40,35 +45,55 @@ test('letters', () => {
   assert.equal(letterOf(''), '#');
 });
 
+const titled = (...titles: string[]) => titles.map((title, i) => track(i, title));
+
 test('the wall fills each row, gives long titles their own and keeps play order', () => {
-  const list = ['Alpha', 'Beta', 'Édith', '1999', 'Endless', 'Zinc', 'Fern', 'Gold', 'Halo'].map((title, i) => track(i, title));
-  const { rows, ordered, starts } = wall(list, 300, 10, ({ title }) => (title === 'Endless' ? 900 : 90));
-  const titles = rows.map(({ columns }) => columns.map(({ tiles }) => tiles.map((tile) => tile.track.title)));
-  assert.deepEqual(titles, [
-    [['1999'], ['Alpha', 'Beta']],
-    [['Édith']],
-    [['Endless']],
-    [['Fern']],
-    [['Gold'], ['Halo', 'Zinc']],
+  const songs = fromAToZ(titled('Alpha', 'Beta', 'Édith', '1999', 'Endless', 'Zinc', 'Fern', 'Gold', 'Halo'));
+  const { tiles, height } = wall(songs, 300, 10, 50, ({ title }) => (title === 'Endless' ? 900 : 90));
+  assert.deepEqual(
+    tiles.map((tile) => [tile.track.title, tile.x, tile.y, tile.width, tile.height, tile.tall]),
+    [
+      ['1999', 0, 0, 145, 110, true],
+      ['Alpha', 155, 0, 145, 50, false],
+      ['Beta', 155, 60, 145, 50, false],
+      ['Édith', 0, 120, 300, 50, false],
+      ['Endless', 0, 180, 300, 50, false],
+      ['Fern', 0, 240, 300, 50, false],
+      ['Gold', 0, 300, 145, 110, true],
+      ['Halo', 155, 300, 145, 50, false],
+      ['Zinc', 155, 360, 145, 50, false],
+    ],
+  );
+  assert.equal(height, 420);
+  assert.deepEqual(tiles.map((tile) => tile.index), songs.map((_, i) => i));
+  assert.deepEqual(letterStarts(tiles).slice(0, 5), [
+    { letter: '#', top: 0 },
+    { letter: 'A', top: 0 },
+    { letter: 'B', top: 0 },
+    { letter: 'E', top: 120 },
+    { letter: 'F', top: 240 },
   ]);
-  assert.deepEqual(rows.map((row) => row.tall), [true, false, false, false, true]);
-  assert.deepEqual(starts.slice(0, 5), [
-    { letter: '#', row: 0 },
-    { letter: 'A', row: 0 },
-    { letter: 'B', row: 0 },
-    { letter: 'E', row: 1 },
-    { letter: 'F', row: 3 },
-  ]);
-  for (const { columns } of rows) {
-    const width = columns.reduce((sum, column) => sum + column.width, 0) + 10 * (columns.length - 1);
-    assert.equal(Math.round(width), 300);
-  }
-  const tiles = rows.flatMap(({ columns }) => columns.flatMap((column) => column.tiles));
-  assert.deepEqual(tiles.map((tile) => tile.track), ordered);
-  assert.deepEqual(tiles.map((tile) => tile.index), list.map((_, i) => i));
-  assert.deepEqual(wall([], 300, 10, () => 90).rows, []);
+  assert.deepEqual(wall([], 300, 10, 50, () => 90).tiles, []);
   // More of them side by side on a wide screen.
-  assert.deepEqual(wall(list, 800, 10, () => 90).rows.map(({ columns }) => columns.map((c) => c.tiles.length)), [[1, 2, 1, 2], [1, 1, 1]]);
+  const wide = wall(songs, 800, 10, 50, () => 90).tiles;
+  assert.equal(new Set(wide.filter((tile) => tile.y < 110).map((tile) => tile.x)).size, 4);
+});
+
+test('a song dropped on a tile takes its place', () => {
+  const songs = titled('a', 'b', 'c', 'd');
+  const { tiles } = wall(songs, 300, 10, 50, () => 90);
+  // On the lower tile of the right column, in the gap closest to the upper one, and past the end.
+  assert.equal(tileAt(tiles, 200, 90).index, 2);
+  assert.equal(tileAt(tiles, 200, 53).index, 1);
+  assert.equal(tileAt(tiles, 20, 900).index, 3);
+  assert.deepEqual(move(songs, 3, 1).map((t) => t.title), ['a', 'd', 'b', 'c']);
+  assert.deepEqual(move(songs, 0, 2).map((t) => t.title), ['b', 'c', 'a', 'd']);
+});
+
+test('your own order holds when songs come and go', () => {
+  const songs = titled('a', 'b', 'c', 'd');
+  // 1 is new and 9 is gone.
+  assert.deepEqual(inOrder(songs, ['3', '9', '0', '2']).map((t) => t.id), ['1', '3', '0', '2']);
 });
 
 test('search matches words in any field, without accents', () => {

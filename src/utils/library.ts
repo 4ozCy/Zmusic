@@ -39,9 +39,38 @@ export function letterOf(title: string): string {
   return first >= 'A' && first <= 'Z' ? first : /\p{L}/u.test(first) ? first : '#';
 }
 
-export type WallTile = { track: Track; index: number };
-/** Side by side. A column with one tile next to a column with two makes that one tall. */
-export type WallRow = { key: string; tall: boolean; columns: { width: number; tiles: WallTile[] }[] };
+/** The library from A to Z. The engine sends it sorted, and what starts with no letter goes first. */
+export function fromAToZ(tracks: Track[]): Track[] {
+  const groups = groupBy(tracks, (track) => letterOf(track.title));
+  const letters = [...groups.keys()].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a < b ? -1 : 1));
+  return letters.flatMap((letter) => groups.get(letter)!);
+}
+
+/** The library in the order you dragged it into. Songs that came later go first, where you see them. */
+export function inOrder(tracks: Track[], ids: string[]): Track[] {
+  const places = new Map(ids.map((id, i) => [id, i]));
+  const place = ({ id }: Track) => places.get(id) ?? -1;
+  return [...tracks].sort((a, b) => place(a) - place(b));
+}
+
+/** Takes the item at `from` out and puts it in at `to`. */
+export function move<T>(items: T[], from: number, to: number): T[] {
+  const moved = [...items];
+  moved.splice(to, 0, ...moved.splice(from, 1));
+  return moved;
+}
+
+export type Tile = {
+  track: Track;
+  index: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  tall: boolean;
+  /** Where its row begins. */
+  top: number;
+};
 
 /** Songs per column. The wall goes round these, and takes a later one where titles need more room. */
 const SHAPES = [[1, 2], [1, 1], [2, 1], [1]];
@@ -52,44 +81,61 @@ const WIDE = 560;
 const NARROW = 0.38;
 
 /**
- * The library from A to Z as a mosaic. `need` is the width a song's title asks for. `ordered` is the
- * order on screen, which is also the order it plays in, and `starts` has the row each letter begins in.
+ * Songs as a mosaic, in the order they play. `need` is the width a song's title asks for, and `unit` the
+ * height of a tile. A song alone in its column, next to a column with two, gets a tall one.
  */
-export function wall(tracks: Track[], room: number, gap: number, need: (track: Track) => number) {
-  const groups = groupBy(tracks, (track) => letterOf(track.title));
-  const letters = [...groups.keys()].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a < b ? -1 : 1));
-  const ordered = letters.flatMap((letter) => groups.get(letter)!);
+export function wall(tracks: Track[], room: number, gap: number, unit: number, need: (track: Track) => number) {
   const wide = room > WIDE;
   const shapes = wide ? WIDE_SHAPES : SHAPES;
   const least = (room * NARROW) / (wide ? 2 : 1);
-  const needs = ordered.map((track) => Math.max(need(track), least));
-
-  const rows: WallRow[] = [];
-  const starts: { letter: string; row: number }[] = [];
-  for (let next = 0, turn = 0; next < ordered.length; turn++) {
+  const tiles: Tile[] = [];
+  let y = 0;
+  for (let turn = 0; tiles.length < tracks.length; turn++) {
     for (const shape of [shapes[turn % shapes.length], [1, 1], [1]]) {
-      let end = next;
+      let end = tiles.length;
       const columns = shape.map((count) => {
         const from = end;
         end += count;
-        const tiles = ordered.slice(from, end).map((track, i) => ({ track, index: from + i }));
-        return { width: Math.max(...needs.slice(from, end)), tiles };
+        const songs = tracks.slice(from, end);
+        return { from, songs, need: Math.max(least, ...songs.map(need)) };
       });
       const space = room - gap * (columns.length - 1);
-      const asked = columns.reduce((sum, { width }) => sum + width, 0);
+      const asked = columns.reduce((sum, column) => sum + column.need, 0);
       // One song alone gets the whole row, however long its title is.
-      if (end > ordered.length || (columns.length > 1 && asked > space)) continue;
-      for (const column of columns) column.width *= space / asked;
-      for (const { track } of columns.flatMap(({ tiles }) => tiles)) {
-        const letter = letterOf(track.title);
-        if (starts.at(-1)?.letter !== letter) starts.push({ letter, row: rows.length });
+      if (end > tracks.length || (columns.length > 1 && asked > space)) continue;
+      const rowHeight = shape.includes(2) ? 2 * unit + gap : unit;
+      let x = 0;
+      for (const { from, songs, need } of columns) {
+        const width = (need * space) / asked;
+        const height = songs.length === 1 ? rowHeight : unit;
+        songs.forEach((track, i) =>
+          tiles.push({ track, index: from + i, x, y: y + i * (unit + gap), width, height, tall: height > unit, top: y }),
+        );
+        x += width + gap;
       }
-      rows.push({ key: ordered[next].id, tall: end - next > columns.length, columns });
-      next = end;
+      y += rowHeight + gap;
       break;
     }
   }
-  return { rows, ordered, starts };
+  return { tiles, height: y };
+}
+
+/** Where the row with each letter's first song begins, on a wall from A to Z. */
+export function letterStarts(tiles: Tile[]): { letter: string; top: number }[] {
+  // A drag can put a song between two with the same letter.
+  const starts = new Map<string, number>();
+  for (const { track, top } of tiles) {
+    const letter = letterOf(track.title);
+    if (!starts.has(letter)) starts.set(letter, top);
+  }
+  return [...starts].map(([letter, top]) => ({ letter, top }));
+}
+
+/** The tile at a point, or the one closest to it. */
+export function tileAt(tiles: Tile[], x: number, y: number): Tile {
+  const away = (tile: Tile) =>
+    Math.hypot(Math.max(tile.x - x, 0, x - tile.x - tile.width), Math.max(tile.y - y, 0, y - tile.y - tile.height));
+  return tiles.reduce((best, tile) => (away(tile) < away(best) ? tile : best));
 }
 
 /** A key per queue row. A song can be queued twice, so its second row gets its own. */

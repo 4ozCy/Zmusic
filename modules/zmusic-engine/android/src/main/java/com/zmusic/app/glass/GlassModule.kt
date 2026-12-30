@@ -32,6 +32,13 @@ class GlassModule : Module() {
             OnViewDidUpdateProps { view: RecordView -> view.update() }
         }
 
+        View(BarsView::class) {
+            Name("BarsView")
+            Prop("fill") { view: BarsView, color: Color -> view.fill = color.toArgb() }
+            Prop("playing") { view: BarsView, playing: Boolean -> view.playing = playing }
+            OnViewDidUpdateProps { view: BarsView -> view.update() }
+        }
+
         View(ShoreView::class) {
             Name("ShoreView")
             Prop("fill") { view: ShoreView, color: Color -> view.fill = color.toArgb() }

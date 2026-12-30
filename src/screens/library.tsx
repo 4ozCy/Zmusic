@@ -1,32 +1,46 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, useWindowDimensions, View } from 'react-native';
 import Animated, { LayoutAnimationConfig, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
 import { AlbumCard } from '@/components/album-card';
 import { ArtistCard } from '@/components/artist-card';
+import { Chip } from '@/components/chip';
 import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { Deck, Key, KeyRow } from '@/components/key';
-import { LetterRail, RAIL } from '@/components/letter-rail';
 import { NoMusic } from '@/components/no-music';
-import { SongTile, tileWidth, useTileHeight } from '@/components/song-tile';
+import { SongWall } from '@/components/song-wall';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
 import { useMotion } from '@/motion';
 import { space, useTheme } from '@/theme';
-import { albumsOf, artistsOf, byName, wall, type WallRow } from '@/utils/library';
+import { albumsOf, artistsOf, byName, fromAToZ, inOrder } from '@/utils/library';
 
-const views = { Songs, Albums, Artists };
-type ViewName = keyof typeof views;
+const views = ['Songs', 'Albums', 'Artists'] as const;
+
+/** The ids in the order you dragged them into, or null for A to Z. */
+function savedOrder(): string[] | null {
+  const { order } = engine.getLook();
+  return typeof order === 'string' && order ? order.split(',') : null;
+}
 
 export function Library() {
   const { colors } = useTheme();
   const { appear } = useMotion();
   const tracks = useEngine('tracks');
-  const [view, setView] = useState<ViewName>('Songs');
-  const Shown = views[view];
+  const [view, setView] = useState<(typeof views)[number]>('Songs');
+  const [order, setOrder] = useState(savedOrder);
+  const sort = (ids: string[] | null) => {
+    setOrder(ids);
+    engine.setLook({ order: ids?.join(',') ?? '' });
+  };
+  const sortFromAToZ = () =>
+    Alert.alert('Sort from A to Z?', 'This clears the order you made.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sort', onPress: () => sort(null) },
+    ]);
   const { width, height } = useWindowDimensions();
   // On its side a phone has no height to spare, so the title and the keys share a line.
   const wide = width > height;
@@ -34,16 +48,35 @@ export function Library() {
   return (
     <TabScreen>
       <View style={wide && { flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ paddingHorizontal: space.edge, paddingTop: wide ? 0 : space.xl }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.lg,
+            paddingHorizontal: space.edge,
+            paddingTop: wide ? 0 : space.xl,
+          }}
+        >
           <Text variant="display" accessibilityRole="header">
             Library
           </Text>
+          {view === 'Songs' && tracks && tracks.length > 1 && (
+            <View style={{ flexGrow: 1, flexShrink: 1, alignItems: 'flex-end' }}>
+              {order ? (
+                <Chip title="A to Z" onPress={sortFromAToZ} />
+              ) : (
+                <Text variant="small" color="secondary" style={{ textAlign: 'right' }}>
+                  Hold and drag to move
+                </Text>
+              )}
+            </View>
+          )}
         </View>
         {tracks && tracks.length > 0 && (
           <View style={{ flex: wide ? 1 : undefined, paddingHorizontal: space.md, paddingVertical: space.sm }}>
             <Deck>
               <KeyRow>
-                {(Object.keys(views) as ViewName[]).map((name) => (
+                {views.map((name) => (
                   <Key
                     key={name}
                     label={name}
@@ -68,70 +101,15 @@ export function Library() {
       ) : (
         <LayoutAnimationConfig skipEntering>
           <Animated.View key={view} entering={appear} style={{ flex: 1 }}>
-            <Shown tracks={tracks} />
+            {view === 'Songs' && (
+              <SongWall songs={order ? inOrder(tracks, order) : fromAToZ(tracks)} lettered={!order} onOrder={sort} />
+            )}
+            {view === 'Albums' && <Albums tracks={tracks} />}
+            {view === 'Artists' && <Artists tracks={tracks} />}
           </Animated.View>
         </LayoutAnimationConfig>
       )}
     </TabScreen>
-  );
-}
-
-function Songs({ tracks }: { tracks: Track[] }) {
-  const { fontScale } = useWindowDimensions();
-  const bottom = useBottomSpace();
-  const list = useRef<FlatList<WallRow>>(null);
-
-  const room = useRoom(0) - space.md - RAIL;
-  const { rows, ordered, starts } = wall(tracks, room, space.sm, (track) => tileWidth(track.title, fontScale));
-  const ids = ordered.map((track) => track.id);
-
-  // Every height is known up front, so a jump to a letter lands in one step in a wall of thousands.
-  const height = useTileHeight();
-  const heights = rows.map((row) => (row.tall ? 2 : 1) * (height + space.sm));
-  const offsets = [0];
-  for (const height of heights) offsets.push(offsets[offsets.length - 1] + height);
-
-  return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
-      <FlatList
-        ref={list}
-        data={rows}
-        keyExtractor={(row) => row.key}
-        getItemLayout={(_, index) => ({ index, length: heights[index], offset: offsets[index] })}
-        initialNumToRender={5}
-        windowSize={5}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingLeft: space.md, paddingBottom: bottom }}
-        renderItem={({ item, index }) => (
-          <View style={{ height: heights[index], flexDirection: 'row', gap: space.sm }}>
-            {item.columns.map(({ width, tiles }) => (
-              <View key={tiles[0].track.id} style={{ gap: space.sm }}>
-                {tiles.map(({ track, index }) => {
-                  const tall = item.tall && tiles.length === 1;
-                  return (
-                    <SongTile
-                      key={track.id}
-                      track={track}
-                      width={width}
-                      height={tall ? 2 * height + space.sm : height}
-                      tall={tall}
-                      onPress={() => engine.play(ids, index, false)}
-                    />
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        )}
-      />
-      {starts.length > 1 && (
-        <LetterRail
-          letters={starts.map((start) => start.letter)}
-          bottom={bottom}
-          onLetter={(i) => list.current?.scrollToOffset({ offset: offsets[starts[i].row], animated: false })}
-        />
-      )}
-    </View>
   );
 }
 
