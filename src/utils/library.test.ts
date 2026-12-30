@@ -135,13 +135,10 @@ test('a song wears its artist, or itself when the artist is unknown', () => {
   assert.equal(signature(track(2, 'Recording 4', 'Unknown artist')), 'Recording 4');
 });
 
-test('Laufey is found in the artist, in the title of a download, and by her titles when a file has no tags', () => {
+test('Laufey is found in the artist and in the title of a download', () => {
   const by = (artist: string, title: string) => isLaufey({ artist, title });
   assert.ok(by('Laufey', 'Promise'));
   assert.ok(by('Laufey, beabadoobee', 'A Night To Remember'));
   assert.ok(by('Unknown artist', 'Laufey - Valentine (Official Audio)'));
-  assert.ok(by('Unknown artist', 'From The Start (Lyrics)'));
-  assert.ok(by('Unknown artist', "I'll Forget About You (In Time)"));
-  assert.ok(!by('Unknown artist', 'Promise'));
   assert.ok(!by('Ella Fitzgerald', 'Bewitched'));
 });

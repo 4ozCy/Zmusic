@@ -33,36 +33,9 @@ export function signature({ title, artist }: { title: string; artist: string }):
   return artist === UNKNOWN_ARTIST ? title : artist;
 }
 
-/** Laufey's songs with a title that's hers alone. A file without tags has nothing else to tell by. */
-const LAUFEY = new Set([
-  'street by street',
-  'like the movies',
-  'above the chinese restaurant',
-  'dear soulmate',
-  'what love will do to you',
-  'just like chet',
-  'everything i know about love',
-  'falling behind',
-  'dance with you tonight',
-  'questions for the universe',
-  'california and me',
-  'from the start',
-  'letter to my 13 year old self',
-  'bewitched',
-  'lover girl',
-  'castle in hollywood',
-  'cuckoo ballet',
-  'mr eclectic',
-  'a cautionary tale',
-  'i wait i wait i wait',
-  'i ll forget about you',
-]);
-
-/** Whether Laufey sings it, alone or with others. */
+/** Whether Laufey sings it, alone or with others. The scan in Laufey.kt names her in files that don't. */
 export function isLaufey({ title, artist }: { title: string; artist: string }): boolean {
-  // Without "(Official Audio)" and the like.
-  const plain = fold(title).replace(/[([].*/, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  return /\blaufey\b/.test(fold(`${artist} ${title}`)) || (artist === UNKNOWN_ARTIST && LAUFEY.has(plain));
+  return /\blaufey\b/.test(fold(`${artist} ${title}`));
 }
 
 /** The heading a title sits under: its first letter without accents, or # for the rest. */

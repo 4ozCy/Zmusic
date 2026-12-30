@@ -3,6 +3,7 @@ package com.zmusic.app.data
 import android.content.ContentUris
 import android.content.Context
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 
 /** Reads audio from MediaStore. Only reads: adding, renaming and deleting live in [TrackFiles]. */
@@ -13,6 +14,11 @@ class MediaStoreScanner(private val context: Context) {
     } else {
         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
     }
+
+    /** Before Android 10 there's only the whole path. */
+    @Suppress("DEPRECATION")
+    private val pathColumn =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA
 
     fun scan(): List<TrackEntity> = query(extraSelection = null, extraArgs = emptyArray())
 
@@ -33,7 +39,7 @@ class MediaStoreScanner(private val context: Context) {
             add(MediaStore.Audio.Media.SIZE)
             add(MediaStore.Audio.Media.MIME_TYPE)
             add(MediaStore.Audio.Media.DISPLAY_NAME)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(MediaStore.Audio.Media.RELATIVE_PATH)
+            add(pathColumn)
         }.toTypedArray()
 
         val base = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
@@ -53,28 +59,30 @@ class MediaStoreScanner(private val context: Context) {
             val sizeCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
             val mimeCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
             val nameCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-            val pathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                c.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
-            } else {
-                -1
-            }
+            val pathCol = c.getColumnIndexOrThrow(pathColumn)
 
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 val fileName = c.getString(nameCol)
+                val path = c.getString(pathCol)
+                // The file's name is what the app shows, so a renamed file shows its new name.
+                val title = FileNames.titleFrom(fileName, cleanOr(c.getString(titleCol), "Unknown title"))
+                val artist = cleanOr(c.getString(artistCol), UNKNOWN_ARTIST)
+                val durationMs = c.getLong(durCol)
+                // In a song you extracted, the artist is whichever channel it came from.
+                val loose = artist == UNKNOWN_ARTIST || path.orEmpty().contains("$MUSIC_FOLDER/")
                 out += TrackEntity(
                     mediaStoreId = id,
                     uri = ContentUris.withAppendedId(collection, id).toString(),
-                    // The file's name is what the app shows, so a renamed file shows its new name.
-                    title = FileNames.titleFrom(fileName, cleanOr(c.getString(titleCol), "Unknown title")),
-                    artist = cleanOr(c.getString(artistCol), "Unknown artist"),
+                    title = title,
+                    artist = if (loose && Laufey.sings(title, artist, durationMs)) Laufey.NAME else artist,
                     album = cleanOr(c.getString(albumCol), "Unknown album"),
                     albumId = c.getLong(albumIdCol),
-                    durationMs = c.getLong(durCol),
+                    durationMs = durationMs,
                     dateAdded = c.getLong(addedCol),
                     sizeBytes = c.getLong(sizeCol),
                     mimeType = c.getString(mimeCol),
-                    relativePath = if (pathCol >= 0) c.getString(pathCol) else null,
+                    relativePath = path.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q },
                     fileName = fileName,
                     trackNumber = c.getInt(trackCol),
                 )
@@ -89,6 +97,8 @@ class MediaStoreScanner(private val context: Context) {
     }
 
     private companion object {
+        const val UNKNOWN_ARTIST = "Unknown artist"
+        val MUSIC_FOLDER = "${Environment.DIRECTORY_MUSIC}/${TrackFiles.FOLDER}"
         const val MIN_DURATION_MS = 10_000L
     }
 }

@@ -226,10 +226,11 @@ class TrackFiles(private val context: Context) {
             }
         }
 
-    private companion object {
+    companion object {
+        /** In Music. The songs you extract go here. */
         const val FOLDER = "Zmusic"
-        const val RESCAN_TIMEOUT_MS = 5_000L
-        const val NOT_ALLOWED = "Android didn't allow the change."
-        const val RENAME_FAILED = "Android couldn't rename the file."
+        private const val RESCAN_TIMEOUT_MS = 5_000L
+        private const val NOT_ALLOWED = "Android didn't allow the change."
+        private const val RENAME_FAILED = "Android couldn't rename the file."
     }
 }
