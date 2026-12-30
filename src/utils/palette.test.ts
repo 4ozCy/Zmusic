@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { everyPalette, mix, themes } from './palette.ts';
+import { papers } from './ransom.ts';
 
 const luminance = (color: string) =>
   [1, 3, 5]
@@ -66,4 +67,8 @@ test('the text of the loading screen is readable on each of its rings, and on th
     assert.ok(contrast(light.text, ring.light.near) >= 4.5, `light on ${ring.light.near}`);
     assert.ok(contrast(dark.text, ring.light.accent) >= 4.5, `dark on ${ring.light.accent}`);
   }
+});
+
+test('cut-out letters are readable on their paper', () => {
+  for (const [paper, ink] of papers) assert.ok(contrast(ink, paper) >= 4.5, `${ink} on ${paper}`);
 });

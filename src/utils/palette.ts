@@ -97,6 +97,32 @@ export const themes = {
     ['#F0D9A0', '#33170A', '#E0B070'],
     ['#DDB98A', '#1F1712', '#F2CF7A'],
   ]),
+  christmas: set('Christmas', [
+    ['#FF9184', '#0A2C1B', '#F2DCA2'],
+    ['#93D6A0', '#52060F', '#FFC2B5'],
+    ['#F3D06F', '#4D0A1A', '#A6DDB0'],
+  ]),
+  halloween: set('Halloween', [
+    ['#FF9A3D', '#230A3C', '#C3A1FF'],
+    ['#B99CFF', '#1C0A30', '#FFAE62'],
+    ['#A9E25C', '#11281A', '#FFB765'],
+  ]),
+  summer: set('Summer', [
+    ['#FFD23F', '#0A3556', '#79DFEA'],
+    ['#74E2DE', '#560F2E', '#FFCB73'],
+    ['#FFA48F', '#083746', '#FFDB70'],
+  ]),
+  anime: set('Anime', [
+    ['#FF9EC4', '#2A1458', '#A3D6FF'],
+    ['#90D1FF', '#3A0F4D', '#FFB8D4'],
+    ['#C7B5FF', '#470B3A', '#FFD592'],
+  ]),
+  scrapbook: set('Scrapbook', [
+    ['#FFD84D', '#1D1A3A', '#FFA9C0'],
+    ['#8FD3FF', '#3B1020', '#FFE07A'],
+    ['#FFA08D', '#10243F', '#BFE3A0'],
+    ['#B9E38A', '#401038', '#FFC2D8'],
+  ]),
 };
 
 export type ThemeName = keyof typeof themes;

@@ -10,9 +10,10 @@ import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Rise } from '@/components/rise';
 import { Text } from '@/components/text';
-import { LookContext, Paint, space, useTheme, WearContext } from '@/theme';
+import { LookContext, Paint, space, type, useTheme, WearContext } from '@/theme';
+import { posterSize } from '@/utils/format';
 import { signature } from '@/utils/library';
-import { modes, styles, type Look, type Mode, type StyleName } from '@/utils/look';
+import { changeStyle, modes, styles, type Look, type Mode, type StyleName } from '@/utils/look';
 import { themes, type ThemeName } from '@/utils/palette';
 
 const keys = <T extends object>(from: T) => Object.keys(from) as (keyof T)[];
@@ -39,7 +40,7 @@ export function LookPicker() {
               key={name}
               label={`${styles[name].title}. ${styles[name].detail}`}
               state={{ selected: name === look.style }}
-              onPress={pick({ style: name })}
+              onPress={pick(changeStyle(look, name))}
             >
               <Sample style={name} selected={name === look.style} />
             </Press>
@@ -101,10 +102,11 @@ const LINE = 3;
 
 /** A small screen in a style, with its real parts. */
 function Sample({ style, selected }: { style: StyleName; selected: boolean }) {
+  const look = use(LookContext);
   const { colors } = useTheme();
   return (
     <View style={{ padding: GAP, borderWidth: LINE, borderColor: selected ? colors.accent : 'transparent', borderRadius: styles[style].radius.md + GAP }}>
-      <LookContext value={{ ...use(LookContext), style }}>
+      <LookContext value={{ ...look, ...changeStyle(look, style) }}>
         <Screen />
       </LookContext>
     </View>
@@ -125,7 +127,7 @@ function Screen() {
           </View>
         </GlassSource>
         <View style={{ flex: 1, padding: space.md, justifyContent: 'space-between' }}>
-          <Text variant="title" numberOfLines={1} allowFontScaling={false}>
+          <Text variant="title" numberOfLines={1} allowFontScaling={false} style={{ fontSize: Math.min(posterSize(title, WIDTH - 2 * space.md, HEIGHT), type.title.fontSize) }}>
             {title}
           </Text>
           <View pointerEvents="none" importantForAccessibility="no-hide-descendants">

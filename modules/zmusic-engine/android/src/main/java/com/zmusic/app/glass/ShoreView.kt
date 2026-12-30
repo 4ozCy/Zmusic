@@ -22,6 +22,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.sin
 
@@ -43,7 +44,7 @@ class ShoreView(context: Context, appContext: AppContext) :
     /** Where the waves swell, in dp from the left, or less than 0 for nowhere. */
     var crest = -1f
 
-    /** "waves", "steps" for the same waves in blocks, or "flat". */
+    /** "waves", "steps" for the same waves in blocks, "spikes", "clouds", "torn" like paper, or "flat". */
     var shape = "waves"
     var playing = false
 
@@ -170,7 +171,7 @@ class ShoreView(context: Context, appContext: AppContext) :
         invalidate()
     }
 
-    private fun settled() = (!playing || shape == "flat") && flow == 0f && faded == 1f && lift == 0f && at == crest && pace == 0f
+    private fun settled() = (!playing || shape == "flat" || shape == "torn") && flow == 0f && faded == 1f && lift == 0f && at == crest && pace == 0f
 
     override fun doFrame(now: Long) {
         if (!moving) return
@@ -233,7 +234,13 @@ class ShoreView(context: Context, appContext: AppContext) :
             val place = width / density * i / (POINTS - 1)
             val x = if (shape == "steps") (floor(place / BLOCK) + 0.5f) * BLOCK else place
             val far = (x - at) / wide
-            val y = LEVEL - ripple * sin(x * TAU / WAVE - phase) - high * exp(-far * far)
+            val rise = when (shape) {
+                "spikes" -> 1.4f * (2 * abs(2 * part(x / SPIKE - phase / TAU) - 1).pow(2) - 1)
+                "clouds" -> 1.4f * (2 * abs(sin(x * TAU / WAVE - phase / 2)) - 1)
+                "torn" -> 1.4f * (2 * part(sin(floor(x / SCRAP) * 12.9898f) * 437.585f) - 1)
+                else -> sin(x * TAU / WAVE - phase)
+            }
+            val y = LEVEL - ripple * rise - high * exp(-far * far)
             tops[i] = density * when (shape) {
                 "steps" -> round(y * 2 / BLOCK) * BLOCK / 2
                 "flat" -> LEVEL
@@ -277,6 +284,8 @@ class ShoreView(context: Context, appContext: AppContext) :
         )
     }
 
+    private fun part(value: Float) = value - floor(value)
+
     private fun ease(value: Float, target: Float, seconds: Float, over: Float) =
         value + (target - value) * (1 - exp(-seconds / over))
 
@@ -293,6 +302,8 @@ class ShoreView(context: Context, appContext: AppContext) :
         const val CREST_WIDTH = 48f
         const val LINE = 1.5f
         const val BLOCK = 8f
+        const val SPIKE = 15f
+        const val SCRAP = 4f
 
         /** How far the waves move in a second, in radians. */
         const val FLOW = 1.6f

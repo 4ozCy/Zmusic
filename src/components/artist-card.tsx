@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, type SharedValue } from '
 
 import { Edge } from '@/components/edge';
 import { takeOff } from '@/components/flight';
+import { LaufeyBadge } from '@/components/laufey-badge';
 import { Painted } from '@/components/painted';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
@@ -60,6 +61,7 @@ export function ArtistCard({ artist, width, height, scroll }: Props) {
           <Text variant="small">{songs(tracks.length)}</Text>
         </View>
         <Edge cornerRadius={radius.key} />
+        <LaufeyBadge song={{ title: '', artist: name }} size={48} style={{ position: 'absolute', right: space.sm, top: space.sm }} />
       </Painted>
     </Press>
   );

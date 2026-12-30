@@ -6,6 +6,7 @@ import { engine, useEngine, type Player } from 'zmusic-engine';
 
 import { takeOff } from '@/components/flight';
 import { IconButton } from '@/components/icon-button';
+import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
@@ -72,6 +73,7 @@ function Bar({ player }: { player: Player }) {
               {artist}
             </Text>
           </View>
+          <LaufeyBadge song={player} size={36} />
         </Animated.View>
       </Pressable>
       <Press

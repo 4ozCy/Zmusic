@@ -10,6 +10,7 @@ import Animated, {
 import { useCurrentId, type Track } from 'zmusic-engine';
 
 import { Jacket } from '@/components/jacket';
+import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayingBars } from '@/components/playing-bars';
 import { Press } from '@/components/press';
 import { Text } from '@/components/text';
@@ -72,6 +73,7 @@ function Leaf({ track, index, size, step, x, onPress }: LeafProps) {
       >
         <Animated.View style={lean}>
           <Jacket song={track} size={size} slide={slide} />
+          <LaufeyBadge song={track} size={64} style={{ position: 'absolute', right: -space.sm, top: -space.sm }} />
         </Animated.View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           {isCurrent && <PlayingBars />}

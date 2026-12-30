@@ -17,7 +17,8 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 - **Song options:** tap the three dots or hold a song to play it next, queue it, share it, rename the file or delete the file. Zmusic uses the file name as the song title.
 - **Equalizer:** ten faders from 31 Hz to 16 kHz. Draw across them with one finger to shape the sound, or pick one of eleven presets by its picture. There's a bass boost and a preamp too. The engine filters the audio itself, so the bands are the same on each phone.
 - **Audio extraction:** paste a YouTube or SoundCloud link in Settings and Zmusic saves the audio in `Music/Zmusic`, with a square cover if you want one. A small server (zpull) fetches the song, so it sees the link. Only extract what you have the right to copy.
-- **Look:** pick one of five styles in Settings (Liquid, Block, Pixel, Neon or Paper), one of seven sets of colors, and light or dark. The new look spreads over the screen from your tap.
+- **Look:** pick one of ten styles in Settings, one of twelve sets of colors, and light or dark. The styles are Liquid, Block, Pixel, Neon, Paper, Christmas, Halloween, Summer, Anime and Scrapbook. The last five bring their own colors, and you can swap those too. The new look spreads over the screen from your tap.
+- **Laufey badge:** songs by Laufey wear a bunny on a red seal. Zmusic finds her by the artist or title, and by a list of her song titles for files without tags.
 - **Bluetooth volume shortcuts:** press volume up twice for the next song, down twice for the previous one, or up three times to play or pause. The phone's own volume buttons count too. You can turn this off in Settings.
 - **Bug log:** crashes, playback errors and scan failures, stored on your phone. Open it from Settings.
 
@@ -25,10 +26,12 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 
 ## Design
 
-- A style changes the letters, the corners, the panes, the background and the edge of the dock. `src/utils/look.ts` lists the five, and `glass.tsx`, `edge.tsx`, `backdrop.tsx` and `ShoreView.kt` draw them. The points below describe Liquid, the first one.
+- A style changes the letters, the corners, the panes, the background and the edge of the dock. `src/utils/look.ts` lists the ten, and `glass.tsx`, `edge.tsx`, `backdrop.tsx` and `ShoreView.kt` draw them. The points below describe Liquid, the first one.
 - The controls are panes of glass over your music. On Android 13 and newer they blur what's behind them and bend it at the edge. Android 12 blurs it. Older versions get panes that are close to solid.
 - The song and the tabs sit on a block of solid ink with waves along its top edge. The waves swell over the tab you're in and move to the music. `ShoreView.kt` draws them.
 - Two large discs sit behind each screen, in the colors of the artist who is playing. "Colors of the song" has eight palettes, and a hash of the name picks one. The other sets of colors work the same way, with palettes that belong together. Each palette has a light and a dark version.
+- Snow, bats, gulls and petals drift behind the holiday styles. `SceneryView.kt` draws them, and all other silhouettes, from the outlines in `src/utils/shapes.ts`.
+- Scrapbook cuts each title into letters from six fonts, each on its own scrap of paper. TalkBack still reads the whole title.
 - Covers come from your files. A song without one gets the app's logo in the colors of its artist.
 - The record is a native view, so it turns without work for JavaScript. The arm comes down to play, moves in with the song and lifts for a pause.
 - The halo, sparks and music notes around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.

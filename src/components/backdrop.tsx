@@ -1,10 +1,12 @@
 import { useIsFocused } from 'expo-router';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { SceneryView } from 'zmusic-engine';
 
 import { easeOut } from '@/motion';
 import { useTheme } from '@/theme';
 import type { StyleName } from '@/utils/look';
+import { shapes as outlines } from '@/utils/shapes';
 
 const DRIFT = 700;
 export const TRAVEL = 1000;
@@ -37,6 +39,11 @@ const shapes: Record<StyleName, (props: Props) => React.ReactNode> = {
   pixel: Sprites,
   neon: Horizon,
   paper: Grooves,
+  christmas: Snowfall,
+  halloween: Graveyard,
+  summer: Beach,
+  anime: Festival,
+  scrapbook: Collage,
 };
 
 /** One of five steps from 0 to `far`. */
@@ -200,6 +207,140 @@ function Grooves({ width, height, seed }: Props) {
       <Wash color={colors.near} style={ring(0.34)} />
       <Wash color={colors.background} style={ring(0.03)} />
     </Wash>
+  );
+}
+
+/** One shape from `shapes.ts`, `size` wide. `ratio` is its height as a share of that. */
+function Cutout({ shape, color, size, ratio = 1, style }: { shape: keyof typeof outlines; color: string; size: number; ratio?: number; style: ViewStyle }) {
+  return (
+    <Wash style={{ position: 'absolute', width: size, height: size * ratio, ...style }}>
+      <SceneryView shape={outlines[shape]} fill={color} style={StyleSheet.absoluteFill} />
+    </Wash>
+  );
+}
+
+/** Many small ones in the air. `room` is how much of the screen each has to itself, in dp each way. */
+function Drift({ shape, room, width, height, ...props }: Props & { shape: keyof typeof outlines; room: number } & Pick<React.ComponentProps<typeof SceneryView>, 'grain' | 'windX' | 'windY' | 'flaps'>) {
+  const { colors } = useTheme();
+  return (
+    <SceneryView
+      {...props}
+      shape={outlines[shape]}
+      fill={colors.near}
+      count={Math.ceil((width * height) / room ** 2)}
+      style={StyleSheet.absoluteFill}
+    />
+  );
+}
+
+/** Baubles from the top, and pine trees on a hill in the snow. */
+function Snowfall(props: Props) {
+  const { width, height, seed } = props;
+  const { colors } = useTheme();
+  const long = Math.max(width, height);
+  const bauble = (size: number, right: number, drop: number, color: string, shift: number) => (
+    <Wash style={{ position: 'absolute', right, top: -long * 0.2, alignItems: 'center', transform: [{ translateY: step(seed, shift, long * 0.08) }] }}>
+      <View style={{ width: 2, height: long * 0.2 + drop, backgroundColor: color }} />
+      <View style={{ width: size * 0.26, height: size * 0.14, backgroundColor: color }} />
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
+    </Wash>
+  );
+  const pine = (x: number, size: number, shift: number) => (
+    <Cutout shape="pine" color={colors.near} size={size} ratio={1.3} style={{ left: x * width - size / 2, bottom: height * 0.2, transform: [{ translateX: step(seed, shift, width * 0.12) }] }} />
+  );
+  return (
+    <>
+      {bauble(long * 0.15, long * 0.03, long * 0.07, colors.near, 0)}
+      {bauble(long * 0.09, long * 0.2, long * 0.03, colors.far, 4)}
+      {pine(0.02, long * 0.17, 8)}
+      {pine(0.3, long * 0.11, 12)}
+      {pine(0.86, long * 0.2, 16)}
+      <Disc color={colors.far} size={long * 1.6} style={{ left: (width - long * 1.6) / 2, top: height * 0.76 }} />
+      <Drift {...props} shape="flake" room={130} grain={long * 0.026} windX={5} windY={34} />
+    </>
+  );
+}
+
+/** A full moon with bats, a haunted house on a hill and pumpkins in front of it. */
+function Graveyard(props: Props) {
+  const { width, height, seed } = props;
+  const { colors } = useTheme();
+  const long = Math.max(width, height);
+  const moon = long * 0.3;
+  const house = long * 0.24;
+  return (
+    <>
+      <Disc color={colors.near} size={moon} style={{ right: moon * -0.12, top: moon * 0.1, transform: [{ translateX: step(seed, 0, -moon * 0.5) }, { translateY: step(seed, 4, moon * 0.4) }] }} />
+      <Cutout shape="house" color={colors.far} size={house} ratio={1.1} style={{ left: width * 0.06, top: height * 0.72 - house * 1.05, transform: [{ translateX: step(seed, 8, width * 0.3) }] }} />
+      <Disc color={colors.far} size={long * 1.4} style={{ left: long * -0.7, top: height * 0.7 }} />
+      <Cutout shape="pumpkin" color={colors.near} size={long * 0.11} ratio={0.9} style={{ right: width * 0.06, bottom: height * 0.2, transform: [{ rotate: '6deg' }] }} />
+      <Cutout shape="pumpkin" color={colors.near} size={long * 0.07} ratio={0.9} style={{ right: width * 0.06 + long * 0.1, bottom: height * 0.195, transform: [{ rotate: '-8deg' }] }} />
+      <Drift {...props} shape="bat" room={230} grain={long * 0.075} windX={-26} windY={-5} flaps />
+    </>
+  );
+}
+
+/** The sun over the sea, a palm tree and gulls. */
+function Beach(props: Props) {
+  const { width, height, seed } = props;
+  const { colors } = useTheme();
+  const long = Math.max(width, height);
+  const sun = long * 0.36;
+  const sea = long * 1.3;
+  const wave = (color: string, y: number, shift: number) => (
+    <Cutout shape="sea" color={color} size={sea} ratio={0.6} style={{ left: 0, top: height * y, transform: [{ translateX: step(seed, shift, width - sea) }] }} />
+  );
+  return (
+    <>
+      <Cutout shape="sun" color={colors.near} size={sun} style={{ right: sun * -0.25, top: sun * -0.2, transform: [{ translateY: step(seed, 0, sun * 0.4) }, { rotate: `${step(seed, 4, 160)}deg` }] }} />
+      {wave(colors.far, 0.7, 8)}
+      <Cutout shape="palm" color={colors.near} size={long * 0.3} ratio={1.3} style={{ left: long * -0.08, top: height * 0.76 - long * 0.36, transform: [{ rotate: `${step(seed, 12, 8) - 2}deg` }] }} />
+      {wave(colors.near, 0.76, 16)}
+      <Drift {...props} shape="gull" room={300} grain={long * 0.06} windX={20} windY={-3} flaps />
+    </>
+  );
+}
+
+/** Speed lines from behind the title, Mount Fuji with a gate and a cloud, and petals in the wind. */
+function Festival(props: Props) {
+  const { width, height, seed } = props;
+  const { colors } = useTheme();
+  const long = Math.max(width, height);
+  const lines = long * 1.3;
+  const fuji = long * 0.62;
+  return (
+    <>
+      <Cutout shape="rays" color={colors.near} size={lines} style={{ right: lines * -0.42, top: lines * -0.42, transform: [{ rotate: `${step(seed, 0, 51)}deg` }] }} />
+      <Disc color={colors.background} size={long * 0.32} style={{ right: lines * 0.08 - long * 0.16, top: lines * 0.08 - long * 0.16 }} />
+      <Wash style={{ position: 'absolute', left: width * 0.5 - fuji * 0.62, top: height * 0.8 - fuji * 0.6, transform: [{ translateX: step(seed, 4, width * 0.3) }] }}>
+        <Cutout shape="fuji" color={colors.far} size={fuji} ratio={0.6} style={{ left: 0, top: 0 }} />
+        <Cutout shape="fujiSnow" color={colors.background} size={fuji} ratio={0.6} style={{ left: 0, top: 0 }} />
+      </Wash>
+      <Cutout shape="cloud" color={colors.near} size={long * 0.26} ratio={0.5} style={{ left: long * -0.06, top: height * 0.62, transform: [{ translateX: step(seed, 8, width * 0.4) }] }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.8, bottom: 0, backgroundColor: colors.far }} />
+      <Cutout shape="gate" color={colors.near} size={long * 0.17} ratio={0.82} style={{ right: width * 0.08, top: height * 0.82 - long * 0.139 }} />
+      <Drift {...props} shape="petal" room={150} grain={long * 0.022} windX={-22} windY={30} />
+    </>
+  );
+}
+
+/** Torn paper, printed dots and stickers. Each song shuffles them. */
+function Collage({ width, height, seed }: Props) {
+  const { colors } = useTheme();
+  const long = Math.max(width, height);
+  const tilt = (degrees: number, shift: number): ViewStyle => ({
+    transform: [{ translateX: step(seed, shift, long * 0.06) }, { rotate: `${degrees + step(seed, shift + 4, 14)}deg` }],
+  });
+  return (
+    <>
+      <Cutout shape="paper" color={colors.near} size={long * 0.52} ratio={0.64} style={{ right: long * -0.12, top: long * -0.05, ...tilt(-14, 0) }} />
+      <Cutout shape="halftone" color={colors.far} size={long * 0.26} style={{ left: long * -0.07, top: height * 0.24, ...tilt(12, 4) }} />
+      <Cutout shape="star" color={colors.far} size={long * 0.12} style={{ right: width * 0.08, top: long * 0.05, ...tilt(8, 8) }} />
+      <Cutout shape="paper" color={colors.far} size={long * 0.6} ratio={0.64} style={{ left: long * -0.16, top: height * 0.62, ...tilt(10, 12) }} />
+      <Cutout shape="heart" color={colors.near} size={long * 0.15} style={{ left: width * 0.1, top: height * 0.67, ...tilt(-16, 16) }} />
+      <Cutout shape="halftone" color={colors.near} size={long * 0.24} style={{ right: long * -0.06, top: height * 0.56, ...tilt(170, 20) }} />
+      <Cutout shape="sun" color={colors.near} size={long * 0.1} style={{ right: width * 0.16, top: height * 0.44, ...tilt(0, 2) }} />
+    </>
   );
 }
 

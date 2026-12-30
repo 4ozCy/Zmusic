@@ -89,6 +89,38 @@ const config: ExpoConfig = {
                 { path: './node_modules/@expo-google-fonts/dm-serif-display/400Regular/DMSerifDisplay_400Regular.ttf', weight: 800 },
               ],
             },
+            {
+              fontFamily: 'Mountains of Christmas',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/mountains-of-christmas/700Bold/MountainsofChristmas_700Bold.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'Creepster',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/creepster/400Regular/Creepster_400Regular.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'Shrikhand',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/shrikhand/400Regular/Shrikhand_400Regular.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'Dela Gothic One',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/dela-gothic-one/400Regular/DelaGothicOne_400Regular.ttf', weight: 800 },
+              ],
+            },
+            {
+              fontFamily: 'Special Elite',
+              fontDefinitions: [
+                { path: './node_modules/@expo-google-fonts/special-elite/400Regular/SpecialElite_400Regular.ttf', weight: 400 },
+                { path: './node_modules/@expo-google-fonts/special-elite/400Regular/SpecialElite_400Regular.ttf', weight: 600 },
+                { path: './node_modules/@expo-google-fonts/special-elite/400Regular/SpecialElite_400Regular.ttf', weight: 800 },
+              ],
+            },
           ],
         },
       },

@@ -219,17 +219,35 @@ export const RecordView = requireNativeView<RecordViewProps>('ZmusicGlass', 'Rec
 /** Four bars that move to the music while `playing`. */
 export const BarsView = requireNativeView<ViewProps & { fill: string; playing: boolean }>('ZmusicGlass', 'BarsView');
 
+type SceneryViewProps = ViewProps & {
+  /** SVG path data on a grid 100 wide. */
+  shape: string;
+  fill: string;
+  /** This many small ones drift over the view. Without it, there's one as wide as the view. */
+  count?: number;
+  /** The size of the largest that drifts. */
+  grain?: number;
+  /** In dp a second. */
+  windX?: number;
+  windY?: number;
+  /** Beats its wings. The others turn. */
+  flaps?: boolean;
+};
+
+/** A shape, or many that drift like snow. */
+export const SceneryView = requireNativeView<SceneryViewProps>('ZmusicGlass', 'SceneryView');
+
 type ShoreViewProps = ViewProps & {
   fill: string;
   /** The line along the waves. The same as `fill` for none. */
   edge: string;
   /** Where the waves swell, from the left. Less than 0 for nowhere. */
   crest: number;
-  shape: 'waves' | 'steps' | 'flat';
+  shape: 'waves' | 'steps' | 'spikes' | 'clouds' | 'torn' | 'flat';
   playing: boolean;
 };
 
-/** A solid block with waves, steps or a straight line along its top edge, which move to the music while `playing`. */
+/** A solid block with `shape` along its top edge, which moves to the music while `playing`. */
 export const ShoreView = requireNativeView<ShoreViewProps>('ZmusicGlass', 'ShoreView');
 
 type TunnelViewProps = ViewProps & {

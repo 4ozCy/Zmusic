@@ -40,10 +40,13 @@ export function Glass({ cornerRadius, thick, style, children, ...props }: Props)
 
 /** The width of a line in the Pixel style. */
 const PIXEL = 4;
+/** The width of a stripe on a candy cane, and how many: enough for the widest pane. */
+const STRIPE = 7;
+const STRIPES = Array.from({ length: 110 }, (_, i) => i);
 
 function Pane({ cornerRadius }: { cornerRadius: number }) {
   const { colors, look } = useTheme();
-  const { accent, glass, text } = colors;
+  const { accent, far, glass, near, text } = colors;
   if (look === 'pixel') {
     // Two boxes in a cross leave a notch at each corner.
     const box = (x: number, y: number, color: string) => (
@@ -57,16 +60,40 @@ function Pane({ cornerRadius }: { cornerRadius: number }) {
       </View>
     );
   }
+  if (look === 'christmas') {
+    const stripes = STRIPES.map((i) => `${i % 2 ? glass : accent} ${i * STRIPE}px ${(i + 1) * STRIPE}px`).join();
+    return (
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { padding: PIXEL, borderRadius: cornerRadius, experimental_backgroundImage: `linear-gradient(135deg, ${stripes})` }]}>
+        <View style={{ flex: 1, borderRadius: Math.max(0, cornerRadius - PIXEL), backgroundColor: glass }} />
+      </View>
+    );
+  }
   const face = {
     block: { borderWidth: 2.5, borderColor: text, boxShadow: `4px 4px 0 ${text}` },
     neon: { borderWidth: 1.5, borderColor: accent, boxShadow: `0 0 16px ${accent}66, inset 0 0 14px ${accent}26` },
     paper: { borderWidth: 1, borderColor: text },
+    halloween: { borderWidth: 2, borderBottomWidth: 5, borderColor: accent, boxShadow: `0 0 18px ${accent}4D` },
+    summer: { boxShadow: `inset 0 -5px 0 ${far}, 0 6px 18px #00000026` },
+    anime: { borderWidth: 2.5, borderColor: text, boxShadow: `5px 5px 0 ${near}` },
+    scrapbook: { boxShadow: '2px 4px 8px #00000040' },
     liquid: null,
   }[look];
   return (
     <View
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { borderRadius: cornerRadius, backgroundColor: glass }, face]}
+    >
+      {look === 'scrapbook' && <Tape />}
+    </View>
+  );
+}
+
+/** A strip that holds a piece of paper at the top. */
+function Tape() {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{ position: 'absolute', top: -7, left: '34%', width: '32%', height: 15, backgroundColor: colors.far, opacity: 0.85, transform: [{ rotate: '-3deg' }] }}
     />
   );
 }

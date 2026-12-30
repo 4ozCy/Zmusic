@@ -39,6 +39,18 @@ class GlassModule : Module() {
             OnViewDidUpdateProps { view: BarsView -> view.update() }
         }
 
+        View(SceneryView::class) {
+            Name("SceneryView")
+            Prop("shape") { view: SceneryView, path: String -> view.shape = path }
+            Prop("fill") { view: SceneryView, color: Color -> view.fill = color.toArgb() }
+            Prop("count") { view: SceneryView, count: Int -> view.count = count }
+            Prop("grain") { view: SceneryView, dp: Float -> view.grain = dp }
+            Prop("windX") { view: SceneryView, dp: Float -> view.windX = dp }
+            Prop("windY") { view: SceneryView, dp: Float -> view.windY = dp }
+            Prop("flaps") { view: SceneryView, flaps: Boolean -> view.flaps = flaps }
+            OnViewDidUpdateProps { view: SceneryView -> view.update() }
+        }
+
         View(ShoreView::class) {
             Name("ShoreView")
             Prop("fill") { view: ShoreView, color: Color -> view.fill = color.toArgb() }

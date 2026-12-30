@@ -3,6 +3,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useCurrentId, type Track } from 'zmusic-engine';
 
 import { IconButton } from '@/components/icon-button';
+import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayingBars } from '@/components/playing-bars';
 import { Sleeve } from '@/components/sleeve';
 import { Text } from '@/components/text';
@@ -63,6 +64,7 @@ export function SongLine({ song, isCurrent, onPress, onLongPress, number, childr
             {artist}
           </Text>
         </View>
+        <LaufeyBadge song={song} size={32} />
         {children}
       </Pressable>
     </View>

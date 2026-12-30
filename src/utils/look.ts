@@ -57,6 +57,52 @@ export const styles = {
     shore: 'flat',
     alwaysDark: false,
   },
+  christmas: {
+    title: 'Christmas',
+    detail: 'Snow, pine trees and candy canes',
+    display: { family: 'Mountains of Christmas', scale: 0.98 },
+    body: { family: 'Schibsted Grotesk', scale: 1 },
+    radius: { sm: 12, md: 18, key: 24, deck: 30, full: 999 },
+    shore: 'waves',
+    alwaysDark: false,
+  },
+  halloween: {
+    title: 'Halloween',
+    detail: 'A haunted house under a full moon',
+    display: { family: 'Creepster', scale: 1 },
+    body: { family: 'Schibsted Grotesk', scale: 1 },
+    radius: { sm: 4, md: 10, key: 14, deck: 20, full: 999 },
+    shore: 'spikes',
+    alwaysDark: false,
+  },
+  summer: {
+    title: 'Summer',
+    detail: 'Sun, sea and one palm tree',
+    display: { family: 'Shrikhand', scale: 0.7 },
+    body: { family: 'Schibsted Grotesk', scale: 1 },
+    radius: { sm: 18, md: 28, key: 30, deck: 36, full: 999 },
+    shore: 'waves',
+    alwaysDark: false,
+  },
+  anime: {
+    title: 'Anime',
+    detail: 'Cherry petals, speed lines and Mount Fuji',
+    display: { family: 'Dela Gothic One', scale: 0.63 },
+    body: { family: 'Schibsted Grotesk', scale: 1 },
+    radius: { sm: 6, md: 10, key: 12, deck: 18, full: 999 },
+    shore: 'clouds',
+    alwaysDark: false,
+  },
+  scrapbook: {
+    title: 'Scrapbook',
+    detail: 'Ransom-note titles on taped paper',
+    // For the words on keys. `Ransom` cuts the titles out of all the fonts.
+    display: { family: 'Special Elite', scale: 0.78 },
+    body: { family: 'Special Elite', scale: 0.93 },
+    radius: { sm: 2, md: 3, key: 4, deck: 6, full: 8 },
+    shore: 'torn',
+    alwaysDark: false,
+  },
 } as const;
 
 export const modes = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
@@ -64,6 +110,12 @@ export const modes = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 export type StyleName = keyof typeof styles;
 export type Mode = keyof typeof modes;
 export type Look = { style: StyleName; theme: ThemeName; mode: Mode };
+
+/** Some styles have a theme of the same name. They bring it, and take it along when you pick the next style. */
+export function changeStyle(look: Look, style: StyleName): Pick<Look, 'style' | 'theme'> {
+  const own = (name: string) => (Object.hasOwn(themes, name) ? (name as ThemeName) : null);
+  return { style, theme: own(style) ?? (look.theme === own(look.style) ? 'song' : look.theme) };
+}
 
 /** The look the phone saved. A name this version doesn't have becomes the first one. */
 export function lookFrom(saved: Record<string, unknown>): Look {

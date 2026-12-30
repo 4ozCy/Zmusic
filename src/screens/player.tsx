@@ -11,6 +11,7 @@ import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
+import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Turntable } from '@/components/record';
@@ -22,6 +23,7 @@ import { useSleepLabel } from '@/hooks/use-sleep-label';
 import { useMotion } from '@/motion';
 import { overhang, space, touch, useTheme } from '@/theme';
 import { posterSize } from '@/utils/format';
+import { isLaufey } from '@/utils/library';
 
 const seek = (ms: number) => engine.seek(ms);
 
@@ -127,18 +129,26 @@ function Song({ player, landscape, width, room }: SongProps) {
             width={(landscape ? width - table - space.xl : width) / fontScale}
             height={left / fontScale}
           />,
-          <Press
-            key="artist"
-            label={`Go to ${player.artist}`}
-            hitSlop={space.sm}
-            onPress={() => router.dismissTo({ pathname: '/artist/[name]', params: { name: player.artist } })}
-            style={{ flexDirection: 'row', alignItems: 'center' }}
-          >
-            <Text variant="heading" style={{ flexShrink: 1 }}>
-              {player.artist}
-            </Text>
-            <Icon name="chevronRight" />
-          </Press>,
+          <View key="artist" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Press
+              label={`Go to ${player.artist}`}
+              hitSlop={space.sm}
+              onPress={() => router.dismissTo({ pathname: '/artist/[name]', params: { name: player.artist } })}
+              style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center' }}
+            >
+              <Text variant="heading" style={{ flexShrink: 1 }}>
+                {player.artist}
+              </Text>
+              <Icon name="chevronRight" />
+            </Press>
+            {isLaufey(player) && (
+              // Taller than the line, but it takes no room from the songs below.
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: -space.md }}>
+                <LaufeyBadge song={player} size={46} />
+                <Text variant="small">{'Lauver\ncertified'}</Text>
+              </View>
+            )}
+          </View>,
           <Text key="album" color="secondary" selectable>
             {player.album}
           </Text>,

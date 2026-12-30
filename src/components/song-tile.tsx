@@ -2,17 +2,19 @@ import { useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useCurrentId, useIsPlaying, type Track } from 'zmusic-engine';
 
 import { Edge } from '@/components/edge';
+import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayingBars } from '@/components/playing-bars';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Text } from '@/components/text';
 import { overhang, Paint, space, type, useTheme } from '@/theme';
 import { posterSize, posterWidth } from '@/utils/format';
-import { signature } from '@/utils/library';
+import { hash, isLaufey, signature } from '@/utils/library';
 
 /** The smallest title. The smallest tile has room for two lines of it. */
 const TITLE = 28;
 const TITLES = 2 * TITLE;
+const BADGE = 40;
 
 /** Fixed for a given text size, so the wall can jump to a letter without measuring. */
 export function useTileHeight(): number {
@@ -44,7 +46,7 @@ const ACTIONS = [
 
 /** A song as a poster in its artist's colors. The current song's colors swap, and its record turns while it plays. */
 export function SongTile({ track, width, height, tall, onPress, onAction }: Props) {
-  const { alwaysDark, poster, radius } = useTheme();
+  const { alwaysDark, look, poster, radius } = useTheme();
   const { fontScale } = useWindowDimensions();
   const isCurrent = useCurrentId() === track.id;
   const isPlaying = useIsPlaying(track.id);
@@ -82,7 +84,15 @@ export function SongTile({ track, width, height, tall, onPress, onAction }: Prop
         <View
           renderToHardwareTextureAndroid={!isPlaying}
           collapsable={false}
-          style={{ width, height, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.near }}
+          style={{
+            width,
+            height,
+            borderRadius: radius.md,
+            overflow: 'hidden',
+            backgroundColor: colors.near,
+            // Glued on by hand. A wide one tilts less, or it would cover the next.
+            transform: look === 'scrapbook' ? [{ rotate: `${((hash(track.id) % 5) - 2) * (90 / width)}deg` }] : undefined,
+          }}
         >
           {hasRecord && (
             <View style={[{ position: 'absolute' }, place]}>
@@ -102,7 +112,7 @@ export function SongTile({ track, width, height, tall, onPress, onAction }: Prop
             <Text variant="title" numberOfLines={tall ? 3 : 2} style={{ fontSize: size, lineHeight: size, ...overhang(size) }}>
               {track.title}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: !hasRecord && isLaufey(track) ? BADGE : 0 }}>
               {isCurrent && <PlayingBars />}
               <Text variant="small" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {track.artist}
@@ -110,6 +120,7 @@ export function SongTile({ track, width, height, tall, onPress, onAction }: Prop
             </View>
           </View>
           <Edge cornerRadius={radius.md} />
+          <LaufeyBadge song={track} size={BADGE} style={{ position: 'absolute', right: space.sm, bottom: space.sm }} />
         </View>
       </Press>
     </Paint>
