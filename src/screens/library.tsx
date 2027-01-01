@@ -11,6 +11,7 @@ import { useBottomSpace } from '@/components/docked';
 import { Empty } from '@/components/empty';
 import { Deck, Key, KeyRow } from '@/components/key';
 import { NoMusic } from '@/components/no-music';
+import { Rise, useStillRows } from '@/components/rise';
 import { SongWall } from '@/components/song-wall';
 import { TabScreen } from '@/components/tab-screen';
 import { Text } from '@/components/text';
@@ -121,6 +122,7 @@ function useRoom(edge: number): number {
 
 function Albums({ tracks }: { tracks: Track[] }) {
   const room = useRoom(space.edge);
+  const still = useStillRows();
   const columns = Math.max(2, Math.floor(room / 190));
   const cell = room / columns;
   return (
@@ -130,10 +132,10 @@ function Albums({ tracks }: { tracks: Track[] }) {
       data={albumsOf(tracks)}
       numColumns={columns}
       keyExtractor={(album) => album.id}
-      renderItem={({ item }) => (
-        <View style={{ width: cell }}>
+      renderItem={({ item, index }) => (
+        <Rise order={index} still={still(index)} style={{ width: cell }}>
           <AlbumCard album={item} size={Math.round(cell * 0.82)} />
-        </View>
+        </Rise>
       )}
       initialNumToRender={6}
       showsVerticalScrollIndicator={false}
@@ -148,6 +150,7 @@ const POSTER = 124;
 
 function Artists({ tracks }: { tracks: Track[] }) {
   const room = useRoom(space.md);
+  const still = useStillRows();
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => scroll.set(event.contentOffset.y));
   return (
@@ -155,10 +158,10 @@ function Artists({ tracks }: { tracks: Track[] }) {
       data={byName(artistsOf(tracks), (artist) => artist.name)}
       keyExtractor={(artist) => artist.name}
       getItemLayout={(_, index) => ({ index, length: POSTER + space.sm, offset: (POSTER + space.sm) * index })}
-      renderItem={({ item }) => (
-        <View style={{ height: POSTER + space.sm }}>
+      renderItem={({ item, index }) => (
+        <Rise order={index} still={still(index)} side={index % 2 ? 1 : -1} style={{ height: POSTER + space.sm }}>
           <ArtistCard artist={item} width={room} height={POSTER} scroll={scroll} />
-        </View>
+        </Rise>
       )}
       onScroll={onScroll}
       scrollEventThrottle={16}

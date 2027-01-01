@@ -14,6 +14,7 @@ import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayingBars } from '@/components/playing-bars';
 import { Press } from '@/components/press';
 import { Text } from '@/components/text';
+import { useToss } from '@/components/toss';
 import { space } from '@/theme';
 
 /** How much of the record shows: in the crate, and pulled out. */
@@ -52,6 +53,7 @@ type LeafProps = { track: Track; index: number; size: number; step: number; x: S
 
 function Leaf({ track, index, size, step, x, onPress }: LeafProps) {
   const isCurrent = useCurrentId() === track.id;
+  const { toss } = useToss();
   const reducedMotion = useReducedMotion();
   /** 0 at the front, 1 for the next one, -1 for the one before. */
   const lean = useAnimatedStyle(() => {
@@ -67,7 +69,10 @@ function Leaf({ track, index, size, step, x, onPress }: LeafProps) {
       <Press
         label={`${track.title}, ${track.artist}`}
         state={{ selected: isCurrent }}
-        onPress={onPress}
+        onPress={(event) => {
+          toss(track, event);
+          onPress();
+        }}
         onLongPress={() => router.push({ pathname: '/song/[id]', params: { id: track.id } })}
         style={{ width: size, gap: space.md }}
       >

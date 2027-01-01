@@ -14,6 +14,12 @@ export type Room = {
   need: (track: Track) => number;
 };
 
+/**
+ * Where a tile starts on its way to the wall: `x` and `y` in its own widths and heights, the rest in degrees
+ * or as a scale. `x`, `turn` and `flip` go to the side of the wall it's on.
+ */
+export type Deal = { x?: number; y?: number; turn?: number; tip?: number; flip?: number; scale?: number; tallness?: number };
+
 type Lay = (tracks: Track[], room: Room) => { tiles: Tile[]; height: number };
 
 /** Rows of cells of one size. `least` is the narrowest cell that may add a column past `columns`. */
@@ -130,19 +136,30 @@ const bubbles = pattern(
   1.44,
 );
 
-/** How the library shows its songs: where the tiles go, and what each one is. */
+/** The share of the way in that the last tile waits for. */
+const WAIT = 0.45;
+
+/** What a tile has left to go, from 1 to 0. `dealt` and `wait` run from 0 to 1. */
+export function toGo(dealt: number, wait: number): number {
+  'worklet';
+  const at = Math.min(1, Math.max(0, (dealt - wait * WAIT) / (1 - WAIT))) - 1;
+  // Goes a little past the end and comes back.
+  return 1 - (1 + 2.2 * at ** 3 + 1.2 * at ** 2);
+}
+
+/** How the library shows its songs: where the tiles go, what each one is, and how they come in. */
 export const grids = {
-  mosaic: { title: 'Mosaic', detail: 'Posters, large and small', tile: 'poster', lay: (tracks, { room, gap, unit, need }) => wall(tracks, room, gap, unit, need) },
-  spotlight: { title: 'Spotlight', detail: 'Big covers among small ones', tile: 'photo', lay: spotlight },
-  polaroids: { title: 'Polaroids', detail: 'Photos dropped on a table', tile: 'polaroid', lay: cells(2, 200, (width, { caption, gap }) => width + caption + gap) },
-  records: { title: 'Records', detail: 'Vinyl in a honeycomb', tile: 'record', lay: honeycomb },
-  shelf: { title: 'Shelf', detail: 'Spines out, as in a shop', tile: 'spine', lay: shelf },
-  cassettes: { title: 'Cassettes', detail: 'Labeled tapes with reels', tile: 'cassette', lay: cells(2, 200, (_, { caption }) => caption + 76) },
-  bubbles: { title: 'Bubbles', detail: 'They float past each other', tile: 'bubble', lay: bubbles },
-  skyline: { title: 'Skyline', detail: 'The longer the song, the taller', tile: 'poster', lay: skyline },
-  tickets: { title: 'Tickets', detail: 'One stub for each song', tile: 'ticket', lay: cells(1, 380, (_, { unit }) => unit) },
-  covers: { title: 'Covers', detail: 'Three in a row', tile: 'cover', lay: cells(3, 130, (width, { caption, gap }) => width + gap / 2 + caption) },
-} as const satisfies Record<string, { title: string; detail: string; tile: string; lay: Lay }>;
+  mosaic: { title: 'Mosaic', detail: 'Posters, large and small', tile: 'poster', lay: (tracks, { room, gap, unit, need }) => wall(tracks, room, gap, unit, need), deal: { x: 0.5, y: 0.7, turn: 12, scale: 0.8 } },
+  spotlight: { title: 'Spotlight', detail: 'Big covers among small ones', tile: 'photo', lay: spotlight, deal: { scale: 0.3, turn: -20 } },
+  polaroids: { title: 'Polaroids', detail: 'Photos dropped on a table', tile: 'polaroid', lay: cells(2, 200, (width, { caption, gap }) => width + caption + gap), deal: { x: 0.7, y: -0.9, turn: 70, scale: 1.5 } },
+  records: { title: 'Records', detail: 'Vinyl in a honeycomb', tile: 'record', lay: honeycomb, deal: { x: 1.8, turn: 300 } },
+  shelf: { title: 'Shelf', detail: 'Spines out, as in a shop', tile: 'spine', lay: shelf, deal: { y: -0.3, flip: 90 } },
+  cassettes: { title: 'Cassettes', detail: 'Labeled tapes with reels', tile: 'cassette', lay: cells(2, 200, (_, { caption }) => caption + 76), deal: { y: 0.2, tip: -95 } },
+  bubbles: { title: 'Bubbles', detail: 'They float past each other', tile: 'bubble', lay: bubbles, deal: { y: 1.6, scale: 0.2 } },
+  skyline: { title: 'Skyline', detail: 'The longer the song, the taller', tile: 'poster', lay: skyline, deal: { tallness: 0 } },
+  tickets: { title: 'Tickets', detail: 'One stub for each song', tile: 'ticket', lay: cells(1, 380, (_, { unit }) => unit), deal: { x: 1 } },
+  covers: { title: 'Covers', detail: 'Three in a row', tile: 'cover', lay: cells(3, 130, (width, { caption, gap }) => width + gap / 2 + caption), deal: { flip: 100, scale: 0.8 } },
+} as const satisfies Record<string, { title: string; detail: string; tile: string; lay: Lay; deal: Deal }>;
 
 export type GridName = keyof typeof grids;
 export type TileKind = (typeof grids)[GridName]['tile'];

@@ -1,5 +1,5 @@
 import { AndroidHaptics, performAndroidHapticsAsync } from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { memo, startTransition, useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -13,6 +13,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -21,9 +22,9 @@ import { engine, type Track } from 'zmusic-engine';
 import { useBottomSpace } from '@/components/docked';
 import { LetterRail, RAIL } from '@/components/letter-rail';
 import { SongTile, tileWidth, useTileHeights } from '@/components/song-tile';
-import { useMotion } from '@/motion';
+import { landed, useMotion } from '@/motion';
 import { space, useTheme } from '@/theme';
-import { grids } from '@/utils/grids';
+import { grids, toGo, type Deal, type GridName } from '@/utils/grids';
 import { letterStarts, move, tileAt, type Tile } from '@/utils/library';
 
 /** How long a finger rests on a tile before it lifts. */
@@ -33,6 +34,8 @@ const STEP = 16;
 /** Near the top or the bottom the wall scrolls: how near, and its top speed in a second. */
 const EDGE = 96;
 const SPEED = 900;
+/** How long the tiles take to come in. */
+const DEAL = 1100;
 
 type Props = {
   songs: Track[];
@@ -65,8 +68,11 @@ export function SongWall({ songs, lettered, onOrder }: Props) {
 
   // Only the tiles near the screen exist. The first frame gets by with the ones you see.
   const [half, setHalf] = useState(0);
-  const [reach, setReach] = useState(0);
-  useEffect(() => startTransition(() => setReach(1)), []);
+  const [touched, setTouched] = useState(false);
+  /** The grid whose tiles have come in. */
+  const [done, setDone] = useState<GridName | null>(null);
+  // Not while the first ones come in, unless you scroll.
+  const reach = done || touched || half > 0 ? 1 : 0;
   const top = (half * screen) / 2;
   const shown = tiles
     .filter((tile) => tile.y + tile.height > top - reach * screen && tile.y < top + (1 + 1.5 * reach) * screen)
@@ -76,13 +82,31 @@ export function SongWall({ songs, lettered, onOrder }: Props) {
   const view = useAnimatedRef<Animated.ScrollView>();
   const scroll = useSharedValue(0);
   const lastHalf = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scroll.set(event.contentOffset.y);
-    const now = Math.max(0, Math.floor((event.contentOffset.y * 2) / screen));
-    if (now === lastHalf.get()) return;
-    lastHalf.set(now);
-    scheduleOnRN(setHalf, now);
+  const onScroll = useAnimatedScrollHandler({
+    onBeginDrag: () => scheduleOnRN(setTouched, true),
+    onScroll: (event) => {
+      scroll.set(event.contentOffset.y);
+      const now = Math.max(0, Math.floor((event.contentOffset.y * 2) / screen));
+      if (now === lastHalf.get()) return;
+      lastHalf.set(now);
+      scheduleOnRN(setHalf, now);
+    },
   });
+
+  /** From 0 to 1 as the tiles come in: when the wall opens, and when you come back with a new grid. */
+  const dealt = useSharedValue(reducedMotion ? 1 : 0);
+  const due = done !== grid;
+  const isFocused = useIsFocused();
+  const endDeal = () => startTransition(() => setDone(grid));
+  const dealing = useFrameCallback(({ timeSincePreviousFrame }) => {
+    // A slow frame, like the first one of a wall, doesn't eat the way in.
+    dealt.set(Math.min(1, dealt.get() + Math.min(timeSincePreviousFrame ?? 0, 34) / DEAL));
+    if (dealt.get() === 1) scheduleOnRN(endDeal);
+  }, false);
+  useEffect(() => {
+    if (due && !reducedMotion) dealt.set(0);
+  }, [dealt, due, reducedMotion]);
+  useEffect(() => dealing.setActive(due && isFocused), [dealing, due, isFocused]);
 
   const tall = useSharedValue(0);
   const finger = useSharedValue({ x: 0, y: 0 });
@@ -206,6 +230,11 @@ export function SongWall({ songs, lettered, onOrder }: Props) {
                 key={tile.track.id}
                 {...tile}
                 lifted={tile.track.id === held?.tile.track.id}
+                dealt={dealt}
+                deal={grids[grid].deal}
+                wait={Math.min(1, Math.max(0, (0.8 * (tile.y - top)) / screen + (0.2 * tile.x) / room))}
+                // A tile as wide as the wall has no side, so they take turns.
+                side={(tile.width > room / 2 ? tile.index % 2 : tile.x + tile.width / 2 > room / 2) ? 1 : -1}
                 onPlay={play}
                 onAct={act}
               />
@@ -239,26 +268,50 @@ const openOptions = (id: string) => router.push({ pathname: '/song/[id]', params
 type SlotProps = Tile & {
   /** It's in your hand, and leaves a shadow here. */
   lifted: boolean;
+  dealt: SharedValue<number>;
+  deal: Deal;
+  /** When it comes in, from 0 to 1, and from which side. */
+  wait: number;
+  side: number;
   onPlay: (index: number) => void;
   onAct: (name: string, index: number) => void;
 };
 
 /** A tile's place on the wall. It slides when the place changes. */
-const Slot = memo(function Slot({ track, index, x, y, width, height, tall, lifted, onPlay, onAct }: SlotProps) {
+const Slot = memo(function Slot({ track, index, x, y, width, height, tall, lifted, dealt, deal, wait, side, onPlay, onAct }: SlotProps) {
   const { reflow } = useMotion();
+  const come = useAnimatedStyle(() => {
+    if (dealt.get() === 1) return { opacity: 1, transform: [], ...landed };
+    const left = toGo(dealt.get(), wait);
+    return {
+      opacity: Math.min(1, 3 * (1 - left)),
+      transform: [
+        { perspective: 900 },
+        { translateX: left * side * (deal.x ?? 0) * width },
+        { translateY: left * (deal.y ?? 0) * height },
+        { rotateZ: `${left * side * (deal.turn ?? 0)}deg` },
+        { rotateX: `${left * (deal.tip ?? 0)}deg` },
+        { rotateY: `${left * side * (deal.flip ?? 0)}deg` },
+        { scale: 1 + left * ((deal.scale ?? 1) - 1) },
+        { scaleY: 1 + left * ((deal.tallness ?? 1) - 1) },
+      ],
+    };
+  });
   return (
     <Animated.View
       layout={reflow}
       style={{ position: 'absolute', left: x + space.md, top: y, width, height, opacity: lifted ? 0.2 : 1 }}
     >
-      <SongTile
-        track={track}
-        width={width}
-        height={height}
-        tall={tall}
-        onPress={() => onPlay(index)}
-        onAction={(name) => onAct(name, index)}
-      />
+      <Animated.View style={[deal.tallness !== undefined && { transformOrigin: 'bottom' }, come]}>
+        <SongTile
+          track={track}
+          width={width}
+          height={height}
+          tall={tall}
+          onPress={() => onPlay(index)}
+          onAction={(name) => onAct(name, index)}
+        />
+      </Animated.View>
     </Animated.View>
   );
 });

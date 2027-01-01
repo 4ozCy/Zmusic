@@ -14,7 +14,7 @@ import { Empty } from '@/components/empty';
 import { IconButton } from '@/components/icon-button';
 import { SongDock } from '@/components/now-playing-bar';
 import { PlayKeys } from '@/components/play-keys';
-import { Rise } from '@/components/rise';
+import { Rise, useStillRows } from '@/components/rise';
 import { SongRow } from '@/components/song-row';
 import { Text } from '@/components/text';
 import { overhang, Paint, space, useTheme } from '@/theme';
@@ -61,6 +61,7 @@ function Songs({ title, tracks, numbered, hero, detail, children }: Omit<Props, 
   const { colors } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const still = useStillRows();
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => scroll.set(event.contentOffset.y));
   const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, scroll.get() / 80)) }));
@@ -96,11 +97,13 @@ function Songs({ title, tracks, numbered, hero, detail, children }: Omit<Props, 
           </View>
         }
         renderItem={({ item, index }) => (
-          <SongRow
-            track={item}
-            number={numbered ? index + 1 : undefined}
-            onPress={() => engine.play(ids, index, false)}
-          />
+          <Rise order={3 + index} side={1} still={still(index)}>
+            <SongRow
+              track={item}
+              number={numbered ? index + 1 : undefined}
+              onPress={() => engine.play(ids, index, false)}
+            />
+          </Rise>
         )}
       />
       {/* Songs pass under the clock here. */}

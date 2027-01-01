@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Track } from 'zmusic-engine';
 
-import { grids, type GridName } from './grids.ts';
+import { grids, toGo, type GridName } from './grids.ts';
 
 const songs = Array.from(
   { length: 61 },
@@ -33,3 +33,11 @@ for (const name of Object.keys(grids) as GridName[]) {
     }
   });
 }
+
+test('each tile starts away from its place and ends in it', () => {
+  for (const wait of [0, 0.5, 1]) {
+    assert.ok(Math.abs(toGo(0, wait) - 1) < 1e-9);
+    assert.equal(toGo(1, wait), 0);
+  }
+  assert.ok(toGo(0.4, 0) < toGo(0.4, 1));
+});

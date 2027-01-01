@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engine, useEngine, type Track } from 'zmusic-engine';
 
@@ -68,6 +69,7 @@ function Heading({ title, detail }: { title: string; detail?: string }) {
         <IconButton
           glass
           icon="settings"
+          kick="spin"
           label={hasErrors ? 'Settings. The bug log has new errors.' : 'Settings'}
           onPress={() => router.push('/settings')}
         />
@@ -115,14 +117,18 @@ function Mix({ tracks, today }: { tracks: Track[]; today: Date }) {
 }
 
 function Artists({ artists }: { artists: Artist[] }) {
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => scroll.set(event.contentOffset.x));
   if (artists.length === 0) return null;
   return (
     <Section title="Your artists">
-      <FlatList
+      <Animated.FlatList
         horizontal
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         data={artists}
         keyExtractor={(artist) => artist.name}
-        renderItem={({ item }) => <ArtistCard artist={item} width={156} height={232} />}
+        renderItem={({ item }) => <ArtistCard artist={item} width={156} height={232} scroll={scroll} />}
         initialNumToRender={3}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.edge, gap: space.md }}

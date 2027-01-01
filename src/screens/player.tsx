@@ -11,7 +11,8 @@ import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { IconButton } from '@/components/icon-button';
 import { Deck, Key, KeyRow } from '@/components/key';
-import { LaufeyBadge } from '@/components/laufey-badge';
+import { Kick } from '@/components/kick';
+import { LaufeyStamp } from '@/components/laufey-badge';
 import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Turntable } from '@/components/record';
@@ -125,6 +126,7 @@ function Song({ player, landscape, width, room }: SongProps) {
           <Title
             key="title"
             title={player.title}
+            side={seen.forward ? 1 : -1}
             width={(landscape ? width - table - space.xl : width) / fontScale}
             height={left / fontScale}
           />,
@@ -143,7 +145,7 @@ function Song({ player, landscape, width, room }: SongProps) {
             {player.laufey && (
               // Taller than the line, but it takes no room from the songs below.
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: -space.md }}>
-                <LaufeyBadge song={player} size={46} />
+                <LaufeyStamp song={player} size={46} />
                 <Text variant="small">{'Lauver\ncertified'}</Text>
               </View>
             )}
@@ -152,7 +154,12 @@ function Song({ player, landscape, width, room }: SongProps) {
             {player.album}
           </Text>,
         ].map((line, step) => (
-          <Animated.View key={`${player.id} ${line.key}`} entering={arrive?.(seen.forward ? 1 : -1, step)} exiting={leave}>
+          // The title's words come in on their own.
+          <Animated.View
+            key={`${player.id} ${line.key}`}
+            entering={step > 0 ? arrive?.(seen.forward ? 1 : -1, step) : undefined}
+            exiting={leave}
+          >
             {line}
           </Animated.View>
         ))}
@@ -200,18 +207,37 @@ function TopBar({ player }: { player: PlayerState | undefined }) {
 }
 
 /** As large as its longest word, its length and the space for it allow. */
-function Title({ title, width, height }: { title: string; width: number; height: number }) {
+function Title({ title, side, width, height }: { title: string; side: number; width: number; height: number }) {
+  const { look } = useTheme();
+  const { arrive, swing } = useMotion();
   const size = Math.min(posterSize(title, width, height), 72);
+  const words = title.trim().split(/\s+/);
+  // Not when it may need an ellipsis, and a ransom note is one piece.
+  if (words.length > 1 && title.length <= 40 && look !== 'scrapbook') {
+    return (
+      <View accessible accessibilityRole="header" accessibilityLabel={title} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: size * 0.2 }}>
+        {words.map((word, i) => (
+          <Animated.View key={i} entering={swing?.(side, i)} style={{ maxWidth: '100%' }}>
+            <Text variant="poster" style={{ fontSize: size, lineHeight: size, letterSpacing: -size / 100, ...overhang(size) }}>
+              {word}
+            </Text>
+          </Animated.View>
+        ))}
+      </View>
+    );
+  }
   return (
-    <Text
-      variant="poster"
-      // A very long title gives way to the artist. Not selectable: Android then cuts it without an ellipsis.
-      numberOfLines={Math.max(2, Math.floor(height / size))}
-      accessibilityRole="header"
-      style={{ fontSize: size, lineHeight: size, letterSpacing: -size / 100, ...overhang(size) }}
-    >
-      {title}
-    </Text>
+    <Animated.View entering={arrive?.(side)}>
+      <Text
+        variant="poster"
+        // A very long title gives way to the artist. Not selectable: Android then cuts it without an ellipsis.
+        numberOfLines={Math.max(2, Math.floor(height / size))}
+        accessibilityRole="header"
+        style={{ fontSize: size, lineHeight: size, letterSpacing: -size / 100, ...overhang(size) }}
+      >
+        {title}
+      </Text>
+    </Animated.View>
   );
 }
 
@@ -225,7 +251,9 @@ function Transport({ player }: { player: PlayerState }) {
       <Scrubber id={id} durationMs={durationMs} isPlaying={isPlaying} onSeek={seek} />
       <KeyRow>
         <Key label="Previous song" height={84} onPress={() => engine.previous()}>
-          <Icon name="previous" size={44} />
+          <Kick move="back">
+            <Icon name="previous" size={44} />
+          </Kick>
         </Key>
         <Key
           label={isPlaying ? 'Pause' : 'Play'}
@@ -239,7 +267,9 @@ function Transport({ player }: { player: PlayerState }) {
           <PlayPauseIcon isPlaying={isPlaying} size={60} color="onAccent" />
         </Key>
         <Key label="Next song" height={84} onPress={() => engine.next()}>
-          <Icon name="next" size={44} />
+          <Kick move="next">
+            <Icon name="next" size={44} />
+          </Kick>
         </Key>
       </KeyRow>
       <KeyRow>
@@ -249,11 +279,15 @@ function Transport({ player }: { player: PlayerState }) {
           tone={shuffle ? 'lit' : 'plain'}
           onPress={() => engine.toggleShuffle()}
         >
-          <Icon name="shuffle" size={22} />
+          <Kick move="flip">
+            <Icon name="shuffle" size={22} />
+          </Kick>
           <Text variant="label">{shuffle ? 'Shuffle on' : 'Shuffle off'}</Text>
         </Key>
         <Key label={repeat} tone={repeatMode === 'off' ? 'plain' : 'lit'} onPress={() => engine.cycleRepeat()}>
-          <Icon name={repeatMode === 'one' ? 'repeatOne' : 'repeat'} size={22} />
+          <Kick move="spin">
+            <Icon name={repeatMode === 'one' ? 'repeatOne' : 'repeat'} size={22} />
+          </Kick>
           <Text variant="label">{repeat}</Text>
         </Key>
       </KeyRow>

@@ -2,12 +2,16 @@ import { AndroidHaptics, performAndroidHapticsAsync } from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { Text } from '@/components/text';
+import { duration, easeOut } from '@/motion';
 import { space, useTheme } from '@/theme';
 
 /** Its width. */
 export const RAIL = 28;
+/** How many letters on each side of your finger rise with it. */
+const SWELL = 4;
 
 type Props = { letters: string[]; bottom: number; onLetter: (index: number) => void };
 
@@ -17,6 +21,7 @@ type Props = { letters: string[]; bottom: number; onLetter: (index: number) => v
  */
 export function LetterRail({ letters, bottom, onLetter }: Props) {
   const { colors, radius } = useTheme();
+  const reducedMotion = useReducedMotion();
   const height = useRef(1);
   const last = useRef(-1);
   const [held, setHeld] = useState<number | null>(null);
@@ -63,24 +68,38 @@ export function LetterRail({ letters, bottom, onLetter }: Props) {
         }}
         style={{ width: RAIL, marginTop: space.sm, marginBottom: bottom }}
       >
-        {letters.map((letter, i) => (
-          <View key={letter} style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }}>
-            <Text
-              variant="tiny"
-              color={i === held ? 'accent' : 'secondary'}
-              allowFontScaling={false}
-              style={{ textAlign: 'center' }}
+        {letters.map((letter, i) => {
+          const near = held === null || reducedMotion ? 0 : Math.max(0, 1 - Math.abs(i - held) / SWELL);
+          return (
+            <Animated.View
+              key={letter}
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                overflow: 'hidden',
+                transform: [{ translateX: -30 * near * near }, { scale: 1 + 0.9 * near }],
+                transitionProperty: 'transform',
+                transitionDuration: held === null ? duration.move : duration.press,
+                transitionTimingFunction: easeOut,
+              }}
             >
-              {letter}
-            </Text>
-          </View>
-        ))}
+              <Text
+                variant="tiny"
+                color={i === held ? 'accent' : 'secondary'}
+                allowFontScaling={false}
+                style={{ textAlign: 'center' }}
+              >
+                {letter}
+              </Text>
+            </Animated.View>
+          );
+        })}
         {held !== null && (
           <View
             pointerEvents="none"
             style={{
               position: 'absolute',
-              right: 44,
+              right: 72,
               top: `${(held / letters.length) * 100}%`,
               width: 64,
               height: 64,
