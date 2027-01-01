@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { useCurrentId, type Track } from 'zmusic-engine';
 
 import { IconButton } from '@/components/icon-button';
@@ -7,6 +7,7 @@ import { LaufeyBadge } from '@/components/laufey-badge';
 import { PlayingBars } from '@/components/playing-bars';
 import { Sleeve } from '@/components/sleeve';
 import { Text } from '@/components/text';
+import { useToss } from '@/components/toss';
 import { space, touch, type, useTheme } from '@/theme';
 
 /** Fixed for a given text size, so long lists can jump to a song without measuring rows. */
@@ -18,7 +19,7 @@ export function useSongRowHeight(): number {
 type SongLineProps = {
   song: Pick<Track, 'id' | 'title' | 'artist' | 'laufey'>;
   isCurrent: boolean;
-  onPress: () => void;
+  onPress: (event: GestureResponderEvent) => void;
   onLongPress?: () => void;
   /** Stands in for the cover, on an album where they're all the same. */
   number?: number;
@@ -72,13 +73,17 @@ export function SongLine({ song, isCurrent, onPress, onLongPress, number, childr
 }
 
 export function SongRow({ track, number, onPress }: { track: Track; number?: number; onPress: () => void }) {
+  const { toss } = useToss();
   const openOptions = () => router.push({ pathname: '/song/[id]', params: { id: track.id } });
   return (
     <SongLine
       song={track}
       number={number}
       isCurrent={useCurrentId() === track.id}
-      onPress={onPress}
+      onPress={(event) => {
+        toss(track, event);
+        onPress();
+      }}
       onLongPress={openOptions}
     >
       <IconButton icon="more" label={`Options for ${track.title}`} color="secondary" size={22} onPress={openOptions} />

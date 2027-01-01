@@ -1,6 +1,7 @@
 import { engine, type Track } from 'zmusic-engine';
 
 import { Icon } from '@/components/icon';
+import { Kick } from '@/components/kick';
 import { Deck, Key, KeyRow } from '@/components/key';
 import { Text } from '@/components/text';
 
@@ -28,7 +29,9 @@ export function PlayKeys({ label, tracks, shuffleTitle = 'Shuffle', shuffleTrack
           height={64}
           onPress={() => engine.play(ids(shuffleTracks), Math.floor(Math.random() * shuffleTracks.length), true)}
         >
-          <Icon name="shuffle" />
+          <Kick move="flip">
+            <Icon name="shuffle" />
+          </Kick>
           <Text variant="key">{shuffleTitle}</Text>
         </Key>
       </KeyRow>

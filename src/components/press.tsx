@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
+import { Presses } from '@/components/kick';
 import { duration, easeOut, spring } from '@/motion';
 
 type Props = {
@@ -30,6 +31,7 @@ type Props = {
 /** A button that gives a little under the finger. List rows ripple instead. */
 export function Press({ label, onPress, onLongPress, actions, onAction, state, disabled, hitSlop, fill, style, children }: Props) {
   const [pressed, setPressed] = useState(false);
+  const [presses, setPresses] = useState(0);
   const reducedMotion = useReducedMotion();
   return (
     <Pressable
@@ -41,7 +43,10 @@ export function Press({ label, onPress, onLongPress, actions, onAction, state, d
       disabled={disabled}
       hitSlop={hitSlop}
       style={fill && { flexGrow: 1 }}
-      onPress={onPress}
+      onPress={(event) => {
+        setPresses((count) => count + 1);
+        onPress(event);
+      }}
       onLongPress={onLongPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -59,7 +64,7 @@ export function Press({ label, onPress, onLongPress, actions, onAction, state, d
           },
         ]}
       >
-        {children}
+        <Presses value={presses}>{children}</Presses>
       </Animated.View>
     </Pressable>
   );

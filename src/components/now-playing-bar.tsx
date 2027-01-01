@@ -1,7 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
-import { useRef } from 'react';
-import { Pressable, View, type HostInstance } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
+import Animated, { LayoutAnimationConfig, useAnimatedStyle } from 'react-native-reanimated';
 import { engine, useEngine, type Player } from 'zmusic-engine';
 
 import { takeOff } from '@/components/flight';
@@ -12,6 +11,7 @@ import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Shore } from '@/components/shore';
 import { Text } from '@/components/text';
+import { useToss } from '@/components/toss';
 import { usePosition } from '@/hooks/use-position';
 import { useMotion } from '@/motion';
 import { space, touch } from '@/theme';
@@ -40,7 +40,8 @@ export function NowPlayingBar() {
 function Bar({ player }: { player: Player }) {
   const { id, title, artist, isPlaying } = player;
   const { arrive, leave } = useMotion();
-  const record = useRef<HostInstance>(null);
+  const { hand, caught } = useToss();
+  const bounce = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.2 * (caught?.get() ?? 0) }] }));
   return (
     <Animated.View
       entering={arrive?.(1)}
@@ -51,7 +52,7 @@ function Bar({ player }: { player: Player }) {
         accessibilityLabel={`Now playing: ${title}, ${artist}`}
         accessibilityHint="Opens the player"
         onPress={() => {
-          takeOff(record.current);
+          takeOff(hand.current);
           router.push('/player');
         }}
         style={{ flex: 1, minHeight: 64, justifyContent: 'center', overflow: 'hidden' }}
@@ -62,9 +63,11 @@ function Bar({ player }: { player: Player }) {
           exiting={leave}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
         >
-          <View ref={record} collapsable={false}>
-            <SpinningCover player={player} />
-          </View>
+          <Animated.View style={bounce}>
+            <View ref={hand} collapsable={false}>
+              <SpinningCover player={player} />
+            </View>
+          </Animated.View>
           <View style={{ flex: 1 }}>
             <Text variant="label" numberOfLines={1}>
               {title}
@@ -83,7 +86,7 @@ function Bar({ player }: { player: Player }) {
       >
         <PlayPauseIcon isPlaying={isPlaying} size={32} color="accent" />
       </Press>
-      <IconButton icon="next" label="Next song" size={28} onPress={() => engine.next()} />
+      <IconButton icon="next" label="Next song" size={28} kick="next" onPress={() => engine.next()} />
     </Animated.View>
   );
 }

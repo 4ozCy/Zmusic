@@ -7,6 +7,7 @@ import {
   LinearTransition,
   useReducedMotion,
   withDelay,
+  withSpring,
   withTiming,
   ZoomOut,
 } from 'react-native-reanimated';
@@ -38,6 +39,22 @@ const moving = {
       .delay(CLEAR + step * 70)
       .easing(settle)
       .withInitialValues({ opacity: 0, transform: [{ translateY: side * (28 + step * 10) }] }),
+  /** A word of a title swings in from below (1) or above (-1). `step` is its place in the title. */
+  swing: (side: number, step: number) => () => {
+    'worklet';
+    const wait = CLEAR + step * 70;
+    const swing = { duration: 640, dampingRatio: 0.55 };
+    return {
+      initialValues: { opacity: 0, transform: [{ translateY: side * 44 }, { rotate: `${side * 14}deg` }] },
+      animations: {
+        opacity: withDelay(wait, withTiming(1, { duration: STATE })),
+        transform: [
+          { translateY: withDelay(wait, withSpring(0, swing)) },
+          { rotate: withDelay(wait, withSpring('0deg', swing)) },
+        ],
+      },
+    };
+  },
   /** A record rolls in from the right (1) or the left (-1). */
   rollIn: (side: number) => (values: { windowWidth: number }) => {
     'worklet';

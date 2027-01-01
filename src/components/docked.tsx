@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSource } from 'zmusic-engine';
 
 import { Aura } from '@/components/aura';
+import { TossField } from '@/components/toss';
 import { space } from '@/theme';
 
 const DockHeight = createContext(0);
@@ -21,7 +22,7 @@ export function Docked({ dock, children }: Props) {
   const [height, setHeight] = useState(0);
   const keyboard = useKeyboardHeight();
   return (
-    <>
+    <TossField>
       <GlassSource style={{ flex: 1 }}>
         <Aura />
         <DockHeight value={keyboard ? keyboard + insets.bottom : height}>{children}</DockHeight>
@@ -40,7 +41,7 @@ export function Docked({ dock, children }: Props) {
       >
         {dock}
       </View>
-    </>
+    </TossField>
   );
 }
 

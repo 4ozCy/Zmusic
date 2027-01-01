@@ -8,6 +8,7 @@ import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Bubble, Cassette, Photo, Polaroid, Spine, Ticket, Titled, type FaceProps } from '@/components/song-faces';
 import { Text } from '@/components/text';
+import { useToss } from '@/components/toss';
 import { overhang, Paint, space, type, useTheme } from '@/theme';
 import { posterSize, posterWidth } from '@/utils/format';
 import { grids, type TileKind } from '@/utils/grids';
@@ -63,6 +64,7 @@ export function SongTile({ track, width, height, tall, still, onPress, onAction 
   const { alwaysDark, colors: page, grid, look, poster } = useTheme();
   const isCurrent = useCurrentId() === track.id && !still;
   const isPlaying = useIsPlaying(track.id) && !still;
+  const { toss } = useToss();
   const kind = grids[grid].tile;
   const Face = faces[kind];
   // Bright in dark mode too, as the covers are.
@@ -77,7 +79,11 @@ export function SongTile({ track, width, height, tall, still, onPress, onAction 
       <Press
         label={`${track.title}, ${track.artist}`}
         state={{ selected: isCurrent }}
-        onPress={() => onPress?.()}
+        onPress={(event) => {
+          if (!onPress) return;
+          toss(track, event);
+          onPress();
+        }}
         actions={ACTIONS}
         onAction={onAction}
       >
