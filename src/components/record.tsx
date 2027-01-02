@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { engine, RecordView, type Player } from 'zmusic-engine';
 
 import { Cover } from '@/components/cover';
 import { Flight } from '@/components/flight';
+import { Carried, Fade } from '@/components/swipe';
 import { Text } from '@/components/text';
 import { usePosition } from '@/hooks/use-position';
 import { duration, easeInOut, useMotion } from '@/motion';
@@ -59,11 +60,21 @@ export function Record({ song, size, room = size, spinning, progress = -1, onWin
   );
 }
 
+type TurntableProps = {
+  player: Player;
+  room: number;
+  forward: boolean;
+  /** From the `Swipe` around it. */
+  x: SharedValue<number>;
+  pull: SharedValue<number>;
+  held: boolean;
+};
+
 /**
  * The player's record and tonearm. The arm comes down to play, lifts for a pause or a new record, and
  * moves in as the song goes on. Turn the record with a finger to wind the song.
  */
-export function Turntable({ player, room, forward }: { player: Player; room: number; forward: boolean }) {
+export function Turntable({ player, room, forward, x, pull, held }: TurntableProps) {
   const { colors, radius } = useTheme();
   const { rollIn, shrink } = useMotion();
   const [landed, setLanded] = useState<string | null>(null);
@@ -90,11 +101,16 @@ export function Turntable({ player, room, forward }: { player: Player; room: num
   };
   return (
     <View aria-hidden style={{ width: room, height: room }}>
-      <Flight>
+      <Flight pull={pull}>
         <Animated.View key={player.id} entering={rollIn?.(forward ? 1 : -1)} exiting={shrink}>
-          <Record song={player} size={size} room={room} spinning={playing} onWind={wind} />
+          <Carried x={x} wheel={size / 2}>
+            <Record song={player} size={size} room={room} spinning={playing} onWind={wind} />
+          </Carried>
         </Animated.View>
-        <Arm size={size} room={room} at={playing ? (target ?? position) / length : null} />
+        {/* A finger goes through it to the record. */}
+        <Fade pull={pull} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+          <Arm size={size} room={room} at={playing && !held ? (target ?? position) / length : null} />
+        </Fade>
       </Flight>
       {target !== null && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>

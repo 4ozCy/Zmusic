@@ -18,7 +18,11 @@ export function PlayPauseIcon({ isPlaying, size, color }: { isPlaying: boolean; 
             style={{
               position: 'absolute',
               opacity: shown ? 1 : 0,
-              transform: [{ scale: shown || reducedMotion ? 1 : 0.6 }],
+              transform: [
+                { scale: shown || reducedMotion ? 1 : 0.6 },
+                // Both turn the same way: one leaves as the other comes in behind it.
+                { rotate: shown || reducedMotion ? '0deg' : name === 'play' ? '-90deg' : '90deg' },
+              ],
               transitionProperty: ['opacity', 'transform'],
               transitionDuration: duration.state,
               transitionTimingFunction: easeOut,

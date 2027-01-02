@@ -1,8 +1,15 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { PixelRatio, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, PixelRatio, ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  LayoutAnimationConfig,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { engine, useEngine, type Player as PlayerState } from 'zmusic-engine';
 
 import { Aura } from '@/components/aura';
@@ -18,10 +25,11 @@ import { Press } from '@/components/press';
 import { Turntable } from '@/components/record';
 import { Rise } from '@/components/rise';
 import { Scrubber } from '@/components/scrubber';
+import { Carried, Fade, Swipe } from '@/components/swipe';
 import { Text } from '@/components/text';
 import { UpNext } from '@/components/up-next';
 import { useSleepLabel } from '@/hooks/use-sleep-label';
-import { useMotion } from '@/motion';
+import { settle, useMotion } from '@/motion';
 import { overhang, space, touch, useTheme } from '@/theme';
 import { posterSize } from '@/utils/format';
 
@@ -32,12 +40,14 @@ export function Player() {
   const insets = useSafeAreaInsets();
   const player = useEngine('player');
   const landscape = width > height;
+  const { pull, held, setHeld, close } = useClose();
+  const x = useSharedValue(0);
 
   if (!player?.id) {
     return (
       <View style={{ flex: 1, paddingTop: insets.top }}>
         <Aura />
-        <TopBar player={player} />
+        <TopBar player={player} onClose={close} />
         <Empty title="Nothing is playing" body="Pick a song from Home or your library." />
       </View>
     );
@@ -59,16 +69,44 @@ export function Player() {
       }}
     >
       <Aura source={0.3} />
-      <TopBar player={player} />
+      <Fade pull={pull}>
+        <Swipe pull={pull} way={1} reach={height * 0.6} onPull={close} onHold={setHeld}>
+          <TopBar player={player} onClose={close} />
+        </Swipe>
+      </Fade>
       {/* New for each orientation: after a turn, Android kept the sizes from before. */}
       <View key={String(landscape)} style={{ flex: 1, flexDirection: landscape ? 'row' : 'column' }}>
-        <View style={{ flex: 1 }}>
+        <Swipe
+          pull={pull}
+          way={1}
+          reach={height * 0.6}
+          onPull={close}
+          onHold={setHeld}
+          song={{
+            id: player.id,
+            x,
+            hasNext: player.upNext.length > 0,
+            onTurn: (by) => (by > 0 ? engine.next() : engine.previous()),
+          }}
+          style={{ flex: 1 }}
+        >
           <LayoutAnimationConfig skipEntering>
-            <Song player={player} landscape={landscape} width={column} room={room - insets.top - insets.bottom} />
+            <Song
+              player={player}
+              landscape={landscape}
+              width={column}
+              room={room - insets.top - insets.bottom}
+              x={x}
+              pull={pull}
+              held={held}
+            />
           </LayoutAnimationConfig>
-          <UpNext player={player} />
-        </View>
-        <View
+          <Fade pull={pull} style={{ flex: 1 }}>
+            <UpNext player={player} />
+          </Fade>
+        </Swipe>
+        <Fade
+          pull={pull}
           style={{
             flex: landscape ? 1 : undefined,
             justifyContent: 'flex-end',
@@ -78,16 +116,60 @@ export function Player() {
           }}
         >
           <Transport player={player} />
-        </View>
+        </Fade>
       </View>
     </View>
   );
 }
 
-type SongProps = { player: PlayerState; landscape: boolean; width: number; room: number };
+/** Closes the player by sending its record back to the bar it came from. A finger can do it, or a button. */
+function useClose() {
+  const reducedMotion = useReducedMotion();
+  const isFocused = useIsFocused();
+  /** How far it's closed, from 0 to 1. */
+  const pull = useSharedValue(0);
+  /** Whether a finger has the song, or it's on its way out. */
+  const [held, setHeld] = useState(false);
+  const gone = useRef(false);
+  const leave = () => {
+    // A second tap would close the screen behind this one too.
+    if (gone.current) return;
+    gone.current = true;
+    router.back();
+  };
+  const close = () => {
+    if (reducedMotion) return leave();
+    setHeld(true);
+    pull.set(
+      withTiming(1, { duration: 320, easing: settle }, (done) => {
+        if (done) scheduleOnRN(leave);
+      }),
+    );
+  };
+  useEffect(() => {
+    if (!isFocused) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
+    return () => subscription.remove();
+  });
+  return { pull, held, setHeld, close };
+}
+
+type SongProps = {
+  player: PlayerState;
+  landscape: boolean;
+  width: number;
+  room: number;
+  /** From the `Swipe` around it. */
+  x: SharedValue<number>;
+  pull: SharedValue<number>;
+  held: boolean;
+};
 
 /** The next record rolls in from the right, and from the left when you go back. */
-function Song({ player, landscape, width, room }: SongProps) {
+function Song({ player, landscape, width, room, x, pull, held }: SongProps) {
   const { fontScale } = useWindowDimensions();
   const { arrive, leave } = useMotion();
   const [seen, setSeen] = useState({ player, forward: true });
@@ -108,7 +190,7 @@ function Song({ player, landscape, width, room }: SongProps) {
   const left = room - (landscape ? 0 : table) - 130 * fontScale;
   return (
     <ScrollView
-      style={{ flexGrow: 0, overflow: flying ? 'visible' : 'hidden' }}
+      style={{ flexGrow: 0, overflow: flying || held ? 'visible' : 'hidden' }}
       contentContainerStyle={{
         flexDirection: landscape ? 'row' : 'column',
         alignItems: 'center',
@@ -117,65 +199,70 @@ function Song({ player, landscape, width, room }: SongProps) {
         paddingBottom: space.sm,
       }}
     >
-      <Turntable player={player} room={table} forward={seen.forward} />
+      <Turntable player={player} room={table} forward={seen.forward} x={x} pull={pull} held={held} />
       <Rise
         order={1}
-        style={{ alignSelf: 'stretch', flexShrink: landscape ? 1 : 0, justifyContent: 'center', gap: space.xs }}
+        style={{ alignSelf: 'stretch', flexShrink: landscape ? 1 : 0, justifyContent: 'center' }}
       >
-        {[
-          <Title
-            key="title"
-            title={player.title}
-            side={seen.forward ? 1 : -1}
-            width={(landscape ? width - table - space.xl : width) / fontScale}
-            height={left / fontScale}
-          />,
-          <View key="artist" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <Press
-              label={`Go to ${player.artist}`}
-              hitSlop={space.sm}
-              onPress={() => router.dismissTo({ pathname: '/artist/[name]', params: { name: player.artist } })}
-              style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center' }}
+        <Fade pull={pull} style={{ gap: space.xs }}>
+          {[
+            <Title
+              key="title"
+              title={player.title}
+              side={seen.forward ? 1 : -1}
+              width={(landscape ? width - table - space.xl : width) / fontScale}
+              height={left / fontScale}
+            />,
+            <View key="artist" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Press
+                label={`Go to ${player.artist}`}
+                hitSlop={space.sm}
+                onPress={() => router.dismissTo({ pathname: '/artist/[name]', params: { name: player.artist } })}
+                style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center' }}
+              >
+                <Text variant="heading" style={{ flexShrink: 1 }}>
+                  {player.artist}
+                </Text>
+                <Icon name="chevronRight" />
+              </Press>
+              {player.laufey && (
+                // Taller than the line, but it takes no room from the songs below.
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: -space.md }}>
+                  <LaufeyStamp song={player} size={46} />
+                  <Text variant="small">{'Lauver\ncertified'}</Text>
+                </View>
+              )}
+            </View>,
+            <Text key="album" color="secondary" selectable>
+              {player.album}
+            </Text>,
+          ].map((line, step) => (
+            // The title's words come in on their own.
+            <Animated.View
+              key={`${player.id} ${line.key}`}
+              entering={step > 0 ? arrive?.(seen.forward ? 1 : -1, step) : undefined}
+              exiting={leave}
             >
-              <Text variant="heading" style={{ flexShrink: 1 }}>
-                {player.artist}
-              </Text>
-              <Icon name="chevronRight" />
-            </Press>
-            {player.laufey && (
-              // Taller than the line, but it takes no room from the songs below.
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginVertical: -space.md }}>
-                <LaufeyStamp song={player} size={46} />
-                <Text variant="small">{'Lauver\ncertified'}</Text>
-              </View>
-            )}
-          </View>,
-          <Text key="album" color="secondary" selectable>
-            {player.album}
-          </Text>,
-        ].map((line, step) => (
-          // The title's words come in on their own.
-          <Animated.View
-            key={`${player.id} ${line.key}`}
-            entering={step > 0 ? arrive?.(seen.forward ? 1 : -1, step) : undefined}
-            exiting={leave}
-          >
-            {line}
-          </Animated.View>
-        ))}
+              {/* Each line trails the one above it. */}
+              <Carried x={x} share={1 - step * 0.18}>
+                {line}
+              </Carried>
+            </Animated.View>
+          ))}
+        </Fade>
       </Rise>
     </ScrollView>
   );
 }
 
-function TopBar({ player }: { player: PlayerState | undefined }) {
+function TopBar({ player, onClose }: { player: PlayerState | undefined; onClose: () => void }) {
   const sleep = useSleepLabel();
   const equalizerOn = useEngine('equalizer')?.enabled ?? false;
   const id = player?.id;
   const { radius } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.md }}>
-      <IconButton glass icon="chevronDown" label="Close player" size={32} onPress={() => router.back()} />
+      <IconButton glass icon="chevronDown" label="Close player" size={32} onPress={onClose} />
       <Glass cornerRadius={radius.full} style={{ flexDirection: 'row', alignItems: 'center' }}>
         {sleep && (
           <Text variant="label" accessible={false} style={{ paddingLeft: space.lg }}>

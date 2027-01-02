@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import Animated, { LayoutAnimationConfig, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { engine, useEngine, type Player } from 'zmusic-engine';
 
 import { takeOff } from '@/components/flight';
@@ -10,6 +10,7 @@ import { PlayPauseIcon } from '@/components/play-pause-icon';
 import { Press } from '@/components/press';
 import { Record } from '@/components/record';
 import { Shore } from '@/components/shore';
+import { Carried, Swipe } from '@/components/swipe';
 import { Text } from '@/components/text';
 import { useToss } from '@/components/toss';
 import { usePosition } from '@/hooks/use-position';
@@ -37,48 +38,72 @@ export function NowPlayingBar() {
   );
 }
 
+/** Drag it to the side for another song, or up to open the player. */
 function Bar({ player }: { player: Player }) {
-  const { id, title, artist, isPlaying } = player;
+  const { title, artist, isPlaying } = player;
+  const id = player.id ?? '';
   const { arrive, leave } = useMotion();
   const { hand, caught } = useToss();
-  const bounce = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.2 * (caught?.get() ?? 0) }] }));
+  const x = useSharedValue(0);
+  const pull = useSharedValue(0);
+  const bounce = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: -6 * pull.get() },
+      // It rolls along with the row.
+      { rotate: `${x.get() / (touch / 2)}rad` },
+      { scale: 1 + 0.2 * Math.max(pull.get(), caught?.get() ?? 0) },
+    ],
+  }));
+  const open = () => {
+    takeOff(hand.current);
+    router.push('/player');
+    pull.set(withDelay(400, withTiming(0, { duration: 0 })));
+  };
   return (
     <Animated.View
       entering={arrive?.(1)}
       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Now playing: ${title}, ${artist}`}
-        accessibilityHint="Opens the player"
-        onPress={() => {
-          takeOff(hand.current);
-          router.push('/player');
+      <Swipe
+        pull={pull}
+        way={-1}
+        reach={90}
+        onPull={open}
+        song={{
+          id,
+          x,
+          hasNext: player.upNext.length > 0,
+          onTurn: (by) => (by > 0 ? engine.next() : engine.previous()),
         }}
-        style={{ flex: 1, minHeight: 64, justifyContent: 'center', overflow: 'hidden' }}
+        style={{ flex: 1 }}
       >
-        <Animated.View
-          key={id}
-          entering={arrive?.(1)}
-          exiting={leave}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Now playing: ${title}, ${artist}`}
+          accessibilityHint="Opens the player"
+          onPress={open}
+          style={{ minHeight: 64, justifyContent: 'center', overflow: 'hidden' }}
         >
-          <Animated.View style={bounce}>
-            <View ref={hand} collapsable={false}>
-              <SpinningCover player={player} />
-            </View>
+          <Animated.View key={id} entering={arrive?.(1)} exiting={leave}>
+            <Carried x={x} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}>
+              <Animated.View style={bounce}>
+                <View ref={hand} collapsable={false}>
+                  <SpinningCover player={player} />
+                </View>
+              </Animated.View>
+              <View style={{ flex: 1 }}>
+                <Text variant="label" numberOfLines={1}>
+                  {title}
+                </Text>
+                <Text variant="small" color="secondary" numberOfLines={1}>
+                  {artist}
+                </Text>
+              </View>
+              <LaufeyBadge song={player} size={36} />
+            </Carried>
           </Animated.View>
-          <View style={{ flex: 1 }}>
-            <Text variant="label" numberOfLines={1}>
-              {title}
-            </Text>
-            <Text variant="small" color="secondary" numberOfLines={1}>
-              {artist}
-            </Text>
-          </View>
-          <LaufeyBadge song={player} size={36} />
-        </Animated.View>
-      </Pressable>
+        </Pressable>
+      </Swipe>
       <Press
         label={isPlaying ? 'Pause' : 'Play'}
         onPress={() => engine.togglePlay()}

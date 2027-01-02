@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { HostInstance } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 type Place = { x: number; y: number; width: number };
 let start: Place | null = null;
@@ -12,9 +12,9 @@ export function takeOff(view: HostInstance | null) {
 
 /**
  * Flies its child from the place in the last `takeOff` to its own, so a record in a bar grows into the
- * one on the next screen.
+ * one on the next screen. `pull` takes it back there as it goes to 1.
  */
-export function Flight({ children }: { children: React.ReactNode }) {
+export function Flight({ pull, children }: { pull?: SharedValue<number>; children: React.ReactNode }) {
   const view = useRef<HostInstance>(null);
   const reducedMotion = useReducedMotion();
   const away = useSharedValue(1);
@@ -35,10 +35,10 @@ export function Flight({ children }: { children: React.ReactNode }) {
   }, [away, from, reducedMotion]);
   const fly = useAnimatedStyle(() => {
     const { x, y, scale } = from.get();
-    const left = away.get();
+    const left = away.get() + (pull?.get() ?? 0);
     return {
       // Hidden until it knows where to start.
-      opacity: left === 1 ? 0 : 1,
+      opacity: away.get() === 1 ? 0 : 1,
       transform: [{ translateX: x * left }, { translateY: y * left }, { scale: 1 + (scale - 1) * left }],
     };
   });
