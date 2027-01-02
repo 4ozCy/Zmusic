@@ -4,7 +4,7 @@ A music player for the files on your Android phone. You see Expo (React Native) 
 
 **Download:** get the latest `.apk` from [Releases](../../releases).
 
-**Updates:** Zmusic checks Releases when you open it and offers new builds. Tap Update, then Update again on Android's screen. The first time, Android asks you to let Zmusic install apps.
+**Updates:** Zmusic checks Releases when you open it and offers new builds. While it is closed, it looks every few hours and sends you one notification for each new version. Tap Update, then Update again on Android's screen. The first time, Android asks you to let Zmusic install apps.
 
 ## Features
 

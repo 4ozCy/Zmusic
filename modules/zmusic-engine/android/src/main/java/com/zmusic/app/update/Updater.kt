@@ -1,6 +1,13 @@
 package com.zmusic.app.update
 
+import android.app.ActivityManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -9,6 +16,7 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.pm.PackageInfoCompat
 import com.zmusic.app.debug.BugLog
+import com.zmusic.engine.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +57,9 @@ sealed interface UpdateState {
  *
  * The repo is public, so no token is needed. GitHub allows 60 unauthenticated API calls an hour
  * per IP; checks are spaced [CHECK_EVERY_MS] apart, so this uses a handful a day.
+ *
+ * While the app is closed, [UpdateCheck] looks every [BACKGROUND_EVERY_MS] and a notification
+ * tells about each new version once.
  */
 class Updater(context: Context) {
     private val app = context.applicationContext
@@ -80,30 +91,94 @@ class Updater(context: Context) {
     /** Version the user said "Later" to. Not shown again until a newer one or a fresh launch. */
     private var snoozed = -1
 
+    private val notifications = app.getSystemService(NotificationManager::class.java)
+    private val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
+
+    /** The last version the user heard of, from the update sheet or a notification. */
+    private var announced: Int
+        get() = prefs.getInt("announced", -1)
+        set(version) = prefs.edit().putInt("announced", version).apply()
+
     /** Whether Android lets this app install packages ("Install unknown apps" for Zmusic). */
     fun canInstall(): Boolean = app.packageManager.canRequestPackageInstalls()
 
     /** Cheap to call on every resume: does nothing until [CHECK_EVERY_MS] has passed. */
     fun checkIfDue() {
-        if (debuggable || checking?.isActive == true || _state.value !is UpdateState.Idle) return
+        if (debuggable) return
+        notifications.cancel(NOTIFICATION)
+        scheduleChecks()
+        if (checking?.isActive == true || _state.value !is UpdateState.Idle) return
         val now = SystemClock.elapsedRealtime()
         if (lastCheck != 0L && now - lastCheck < CHECK_EVERY_MS) return
         lastCheck = now
-        checking = scope.launch {
-            val release = try {
-                withContext(Dispatchers.IO) { fetchLatest() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Offline, or GitHub is slow. Not worth bothering anyone about; try again later.
-                BugLog.i("Update", "Could not check for updates: ${e.message}")
-                null
-            } ?: return@launch
-            if (release.versionCode > installedVersion && release.versionCode != snoozed && _state.value is UpdateState.Idle) {
-                BugLog.i("Update", "Found ${release.versionName} (installed: $installedVersion)")
-                _state.value = UpdateState.Available(release)
-            }
+        checking = scope.launch { check()?.let { announced = it.versionCode } }
+    }
+
+    /** From [UpdateCheck]. [done] is not called if the returned job is cancelled. */
+    internal fun checkInBackground(done: () -> Unit): Job = scope.launch {
+        check()?.let {
+            // With the app on screen, the update sheet opens instead.
+            if (it.versionCode != announced && (onScreen() || notify(it))) announced = it.versionCode
         }
+        done()
+    }
+
+    /** Offers the newest release in the app and returns it, if it is newer than this build. */
+    private suspend fun check(): AppRelease? {
+        val release = try {
+            withContext(Dispatchers.IO) { fetchLatest() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Offline, or GitHub is slow. Not worth bothering anyone about; try again later.
+            BugLog.i("Update", "Could not check for updates: ${e.message}")
+            null
+        } ?: return null
+        if (release.versionCode <= installedVersion || release.versionCode == snoozed) return null
+        // Not while an older one downloads or installs.
+        if (_state.value !is UpdateState.Idle && _state.value !is UpdateState.Available) return null
+        BugLog.i("Update", "Found ${release.versionName} (installed: $installedVersion)")
+        _state.value = UpdateState.Available(release)
+        return release
+    }
+
+    /** Android keeps the job through restarts and updates. Scheduling it again would restart its clock. */
+    private fun scheduleChecks() {
+        val jobs = app.getSystemService(JobScheduler::class.java)
+        if (jobs.getPendingJob(JOB) != null) return
+        jobs.schedule(
+            JobInfo.Builder(JOB, ComponentName(app, UpdateCheck::class.java))
+                .setPeriodic(BACKGROUND_EVERY_MS)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true)
+                .build(),
+        )
+    }
+
+    private fun onScreen(): Boolean {
+        val process = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(process)
+        return process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
+
+    /** A tap opens the app, where the update sheet waits. False if the user turned notifications off. */
+    private fun notify(release: AppRelease): Boolean {
+        if (!notifications.areNotificationsEnabled()) return false
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val open = app.packageManager.getLaunchIntentForPackage(app.packageName)
+        notifications.notify(
+            NOTIFICATION,
+            Notification.Builder(app, CHANNEL)
+                .setSmallIcon(R.drawable.notify_update)
+                .setContentTitle("Zmusic ${release.versionName} is out")
+                .setContentText("Tap to see what's new and update.")
+                .setContentIntent(open?.let { PendingIntent.getActivity(app, 0, it, PendingIntent.FLAG_IMMUTABLE) })
+                .setAutoCancel(true)
+                .build(),
+        )
+        return true
     }
 
     fun later() {
@@ -284,5 +359,9 @@ class Updater(context: Context) {
     private companion object {
         const val LATEST_URL = "https://api.github.com/repos/4ozCy/Zmusic/releases/latest"
         const val CHECK_EVERY_MS = 60 * 60 * 1000L
+        const val BACKGROUND_EVERY_MS = 3 * 60 * 60 * 1000L
+        const val JOB = 1
+        const val NOTIFICATION = 2001
+        const val CHANNEL = "updates"
     }
 }
