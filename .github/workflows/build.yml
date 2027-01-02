@@ -12,6 +12,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # ccache reuses C++ that compiled before from the same source, flags and compiler.
+    env:
+      CCACHE_MAXSIZE: 1G
+      CCACHE_SLOPPINESS: pch_defines,time_macros
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +33,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq ccache
+
+      # A saved cache can't change, so each run saves its own and starts from the newest one.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+
       - run: npm ci
 
       - name: Check types and run the TypeScript tests
@@ -41,16 +56,17 @@ jobs:
       - name: Restore signing key
         run: base64 -d ci/zmusic.keystore.b64 > ci/zmusic.jks
 
+      # --build-cache reuses compiled code from earlier runs when its inputs are the same. setup-gradle keeps it between runs.
       - name: Engine unit tests
         working-directory: android
-        run: ./gradlew :zmusic-engine:testDebugUnitTest --stacktrace
+        run: ./gradlew :zmusic-engine:testDebugUnitTest --build-cache --stacktrace
         env:
           NODE_ENV: production
 
       - name: Build signed release APK
         working-directory: android
         run: >
-          ./gradlew :app:assembleRelease --stacktrace
+          ./gradlew :app:assembleRelease --build-cache --stacktrace
           -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/ci/zmusic.jks"
           -Pandroid.injected.signing.store.password=zmusic123
           -Pandroid.injected.signing.key.alias=zmusic
