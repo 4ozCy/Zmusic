@@ -38,6 +38,8 @@ Zmusic has no playlists, favorites or lyrics. With shuffle on, "Play next" adds 
 - The halo, sparks and music notes around the record follow the music. `SoundLevels.kt` measures the audio on its way to the speaker, so the app needs no microphone permission.
 - Turn the record with a finger to move through the song, 15 seconds per turn.
 - Tap the now playing bar and its small record grows into the player's. An artist's record and an album's sleeve fly to their pages the same way.
+- Drag the player or the now playing bar to the side for the next song or the one before: the record rolls with your finger. Drag the bar up to open the player, and the player down to send the record back. Each of these has a button too.
+- Tilt the phone while the music plays and the record leans, with the light moving over the vinyl.
 - The song that plays has a turning record on its tile in the library, and bars that move to the music in each list. The other records stand still. A turning one makes each pane of glass over it blur again in each frame.
 - Skip a song and the next record rolls in, from the left when you go back. The discs behind the screen move to a new place with each song, and a wave of color runs over them. If your phone asks for less motion, songs change in place and the record stands still.
 - Titles use Fira Sans Extra Condensed, the rest Schibsted Grotesk. Icons are Material Symbols.

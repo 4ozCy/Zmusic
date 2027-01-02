@@ -13,6 +13,10 @@ import android.graphics.RectF
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.SweepGradient
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Build
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
@@ -102,6 +106,8 @@ class RecordView(context: Context, appContext: AppContext) :
     private var nextNote = 0
     private var sinceNote = 0f
 
+    private val tilt by lazy { Tilt(context) }
+
     private var held = false
     private var grip = 0f
     private var wound = 0f
@@ -139,6 +145,49 @@ class RecordView(context: Context, appContext: AppContext) :
             node.rotationZ = degrees
             node.alpha = alpha
             canvas.drawRenderNode(node)
+        }
+    }
+
+    /** How the phone leans. */
+    private class Tilt(context: Context) : SensorEventListener {
+        private val sensors = context.getSystemService(SensorManager::class.java)
+        private val gravity = sensors?.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        private var heard: FloatArray? = null
+        private val now = FloatArray(2)
+        /** How you usually hold it. */
+        private val rest = FloatArray(2)
+
+        /** From -1 to 1: to the side, and up or down. */
+        val side get() = now[0]
+        val up get() = now[1]
+        /** The same, from how you hold it. */
+        val sideways get() = now[0] - rest[0]
+        val upward get() = now[1] - rest[1]
+
+        fun listen(on: Boolean) {
+            if (on) {
+                gravity?.let { sensors?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+            } else {
+                sensors?.unregisterListener(this)
+                heard = null
+            }
+        }
+
+        override fun onSensorChanged(event: SensorEvent) {
+            val first = heard == null
+            val share = heard ?: FloatArray(2).also { heard = it }
+            for (i in share.indices) share[i] = (event.values[i] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
+            if (first) for (start in arrayOf(now, rest)) share.copyInto(start)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+        fun step(seconds: Float) {
+            val share = heard ?: return
+            for (i in share.indices) {
+                now[i] = ease(now[i], share[i], seconds, 0.12f)
+                rest[i] = ease(rest[i], now[i], seconds, 1.5f)
+            }
         }
     }
 
@@ -194,6 +243,7 @@ class RecordView(context: Context, appContext: AppContext) :
         if (turn == turning) return
         turning = turn
         last = 0L
+        if (dances()) tilt.listen(turn)
         val choreographer = Choreographer.getInstance()
         if (turn) choreographer.postFrameCallback(this) else choreographer.removeFrameCallback(this)
     }
@@ -209,10 +259,18 @@ class RecordView(context: Context, appContext: AppContext) :
         if (!held) turnTo(angle + speed * TURN * seconds)
         if (dances()) {
             dance(now, seconds)
+            lean(seconds)
             invalidate()
         }
         turning = speed > 0f || playing
-        if (turning) Choreographer.getInstance().postFrameCallback(this)
+        if (turning) Choreographer.getInstance().postFrameCallback(this) else if (dances()) tilt.listen(false)
+    }
+
+    /** The disc leans as you tilt the phone, then lies flat again in the new position. */
+    private fun lean(seconds: Float) {
+        tilt.step(seconds)
+        rotationY = (LEAN * tilt.sideways).coerceIn(-LEAN_MOST, LEAN_MOST) * speed
+        rotationX = (LEAN * tilt.upward).coerceIn(-LEAN_MOST, LEAN_MOST) * speed
     }
 
     private fun turnTo(degrees: Float) {
@@ -364,8 +422,9 @@ class RecordView(context: Context, appContext: AppContext) :
         super.dispatchDraw(canvas)
         canvas.translate(x, y)
         face.draw(canvas, radius)
-        // The light sways, as the record isn't quite flat.
-        sheen.draw(canvas, radius, degrees = 7 * sin(time * 1.4f), alpha = 0.7f + 0.3f * bass)
+        // The light sways, as the record isn't quite flat, and stays where it is as you tilt the phone.
+        val light = if (dances()) LIGHT * (tilt.side + tilt.up / 2) else 0f
+        sheen.draw(canvas, radius, degrees = light + 7 * sin(time * 1.4f), alpha = 0.7f + 0.3f * bass)
         canvas.restore()
     }
 
@@ -492,11 +551,16 @@ class RecordView(context: Context, appContext: AppContext) :
 
     private fun white(alpha: Float) = Color.argb((alpha * 255).toInt(), 255, 255, 255)
 
-    /** Goes to [target], most of the way in [over] seconds. */
-    private fun ease(value: Float, target: Float, seconds: Float, over: Float) =
-        value + (target - value) * (1 - exp(-seconds / over))
-
     private companion object {
+        /** Goes to [target], most of the way in [over] seconds. */
+        fun ease(value: Float, target: Float, seconds: Float, over: Float) =
+            value + (target - value) * (1 - exp(-seconds / over))
+
+        /** Degrees for a phone that goes from flat to upright: the disc's, the most it gets, and the light's. */
+        const val LEAN = 40f
+        const val LEAN_MOST = 16f
+        const val LIGHT = 90f
+
         /** The label's share of the disc. `record.tsx` has the same one. */
         const val LABEL = 0.62f
 

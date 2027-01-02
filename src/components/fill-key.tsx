@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/text';
 import { space, useTheme, type ColorName } from '@/theme';
+import { give } from '@/utils/flick';
 
 type Props = {
   label: string;
@@ -26,12 +27,15 @@ type Props = {
   onNudge: (by: 1 | -1) => void;
 };
 
-/** A key that fills from the left. Drag it, or tap a place on it. */
+/** A key that fills from the left. Drag it, or tap a place on it. It stretches when the finger goes past an end. */
 export function FillKey({ label, valueText, left, right, share, stops, inScroll, disabled, onDrag, onRelease, onNudge }: Props) {
   const { colors, radius } = useTheme();
   const width = useSharedValue(0);
   const full = useSharedValue(share);
   const dragging = useSharedValue(false);
+  /** How far the finger has pulled an end out, to the left (-) or the right. */
+  const stretch = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     if (!dragging.get()) full.set(share);
   }, [share, dragging, full]);
@@ -40,6 +44,7 @@ export function FillKey({ label, valueText, left, right, share, stops, inScroll,
     'worklet';
     if (width.get() === 0) return;
     const place = Math.min(1, Math.max(0, x / width.get()));
+    if (!reducedMotion) stretch.set(give(x - place * width.get(), 26));
     const next = stops ? Math.round(place * stops) / stops : place;
     if (next === full.get()) return;
     full.set(next);
@@ -54,6 +59,7 @@ export function FillKey({ label, valueText, left, right, share, stops, inScroll,
     'worklet';
     if (!dragging.get()) return;
     dragging.set(false);
+    stretch.set(withSpring(0, { duration: 500, dampingRatio: 0.45 }));
     if (onRelease) scheduleOnRN(onRelease, full.get());
   };
   const pan = usePanGesture({
@@ -82,6 +88,11 @@ export function FillKey({ label, valueText, left, right, share, stops, inScroll,
     opacity: width.get() > 0 ? 1 : 0,
     transform: [{ translateX: (full.get() - 1) * width.get() }],
   }));
+  const pulled = useAnimatedStyle(() => {
+    const by = Math.abs(stretch.get()) / Math.max(1, width.get());
+    // The other end stays where it is, and it gets thinner as it gets longer.
+    return { transform: [{ translateX: stretch.get() / 2 }, { scaleX: 1 + by }, { scaleY: 1 - 2 * by }] };
+  });
   const hold = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - full.get()) * width.get() }] }));
 
   const words = (color: ColorName) => (
@@ -115,13 +126,14 @@ export function FillKey({ label, valueText, left, right, share, stops, inScroll,
         accessibilityActions={disabled ? undefined : [{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent }) => onNudge(nativeEvent.actionName === 'increment' ? 1 : -1)}
         onLayout={(event) => width.set(event.nativeEvent.layout.width)}
-        style={{ minHeight: 52, borderRadius: radius.key, overflow: 'hidden', backgroundColor: colors.pressed }}
       >
-        {words('text')}
-        <Animated.View
-          style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: radius.key, backgroundColor: colors.accent }, fill]}
-        >
-          <Animated.View style={[{ flex: 1 }, hold]}>{words('onAccent')}</Animated.View>
+        <Animated.View style={[{ minHeight: 52, borderRadius: radius.key, overflow: 'hidden', backgroundColor: colors.pressed }, pulled]}>
+          {words('text')}
+          <Animated.View
+            style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: radius.key, backgroundColor: colors.accent }, fill]}
+          >
+            <Animated.View style={[{ flex: 1 }, hold]}>{words('onAccent')}</Animated.View>
+          </Animated.View>
         </Animated.View>
       </View>
     </GestureDetector>
